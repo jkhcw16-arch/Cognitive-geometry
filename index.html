@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Response Space Explorer</title>
+
+<style>
+:root{
+    --bg:#f7f8fc;
+    --card:#ffffff;
+    --text:#1f2937;
+    --border:#d1d5db;
+    --accent:#2563eb;
+    --reactive:#ef4444;
+    --balanced:#eab308;
+    --responsive:#22c55e;
+}
+
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+}
+
+body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:Inter,Segoe UI,sans-serif;
+    padding:24px;
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+}
+
+header{
+    margin-bottom:24px;
+}
+
+h1{
+    font-size:2rem;
+    margin-bottom:8px;
+}
+
+.subtitle{
+    color:#666;
+    line-height:1.5;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+}
+
+.card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:20px;
+}
+
+label{
+    display:flex;
+    justify-content:space-between;
+    margin-top:18px;
+    font-weight:600;
+}
+
+input[type=range]{
+    width:100%;
+}
+
+.metric{
+    font-size:3rem;
+    font-weight:800;
+    margin-top:10px;
+}
+
+.badge{
+    display:inline-block;
+    padding:8px 15px;
+    border-radius:999px;
+    color:white;
+    font-weight:700;
+    margin-top:12px;
+}
+
+.reactive{
+    background:var(--reactive);
+}
+.balanced{
+    background:var(--balanced);
+}
+.responsive{
+    background:var(--responsive);
+}
+
+.interpretation{
+    margin-top:15px;
+    line-height:1.6;
+}
+
+svg{
+    width:100%;
+    height:auto;
+}
+
+.axis{
+    stroke:#999;
+}
+
+.shape{
+    fill:rgba(37,99,235,.35);
+    stroke:var(--accent);
+    stroke-width:3;
+}
+
+.matrix{
+    margin-top:15px;
+}
+
+.value{
+    font-size:1.3rem;
+    font-weight:700;
+}
+
+.footer{
+    margin-top:18px;
+    color:#666;
+}
+
+@media(max-width:900px){
+    .grid{
+        grid-template-columns:1fr;
+    }
+}
+
+.dark{
+    --bg:#111827;
+    --card:#1f2937;
+    --text:#f3f4f6;
+    --border:#374151;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<header>
+<h1>Response Space Explorer</h1>
+<p class="subtitle">
+A cognitive geometry model demonstrating how Time, Identity,
+Knowledge, and Emotion shape the space between reaction and response.
+</p>
+</header>
+
+<div class="grid">
+
+<div class="card">
+
+<h2>Dimensions</h2>
+
+<label>
+<span>Temporal Awareness</span>
+<span id="tv">50</span>
+</label>
+<input id="t" type="range" min="0" max="100" value="50">
+
+<label>
+<span>Identity Awareness</span>
+<span id="iv">50</span>
+</label>
+<input id="i" type="range" min="0" max="100" value="50">
+
+<label>
+<span>Knowledge Breadth</span>
+<span id="kv">50</span>
+</label>
+<input id="k" type="range" min="0" max="100" value="50">
+
+<label>
+<span>Emotional Dominance</span>
+<span id="ev">50</span>
+</label>
+<input id="e" type="range" min="1" max="100" value="50">
+
+</div>
+
+<div class="card">
+
+<h2>Response Capacity</h2>
+
+<div class="metric" id="score">0</div>
+
+<div id="state" class="badge balanced">
+Balanced
+</div>
+
+<div id="description" class="interpretation"></div>
+
+</div>
+
+<div class="card">
+
+<h2>Awareness Space</h2>
+
+<svg viewBox="0 0 400 400">
+
+<line class="axis" x1="200" y1="20" x2="200" y2="380"/>
+<line class="axis" x1="20" y1="200" x2="380" y2="200"/>
+
+<text x="210" y="35">Future</text>
+<text x="210" y="392">Past</text>
+
+<text x="10" y="195">Others</text>
+<text x="333" y="195">Self</text>
+
+<polygon id="space"
+class="shape"
+points="200,150 150,200 200,250 250,200">
+</polygon>
+
+</svg>
+
+</div>
+
+<div class="card">
+
+<h2>Value Orientation</h2>
+
+<div class="matrix">
+<div>Constructive Influence:
+<span class="value" id="valueStrength">50%</span>
+</div>
+</div>
+
+<div class="footer">
+Expanded awareness increases the probability of creating value for
+others rather than reacting from immediate emotional projections.
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+const t = document.getElementById('t');
+const i = document.getElementById('i');
+const k = document.getElementById('k');
+const e = document.getElementById('e');
+
+const space = document.getElementById('space');
+
+const score = document.getElementById('score');
+const state = document.getElementById('state');
+const description = document.getElementById('description');
+const valueStrength = document.getElementById('valueStrength');
+
+function update(){
+
+const T = Number(t.value);
+const I = Number(i.value);
+const K = Number(k.value);
+const E = Number(e.value);
+
+tv.textContent = T;
+iv.textContent = I;
+kv.textContent = K;
+ev.textContent = E;
+
+const responseCapacity =
+Math.round((T * I * K)/(100 * E));
+
+score.textContent = responseCapacity;
+
+let label = "Balanced";
+let css = "badge balanced";
+let text =
+"Moderate awareness creates a balance between emotional reaction and deliberate response.";
+
+if(responseCapacity < 20){
+    label = "Reactive";
+    css = "badge reactive";
+    text =
+    "Emotional dominance compresses awareness, increasing immediate reactions and reducing
