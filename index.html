@@ -773,3 +773,64 @@ update();
 
 </body>
 </html>
+<div class="card">
+
+<h2>Scenario Simulator</h2>
+
+<p>
+Select an event and observe the predicted response trajectory.
+</p>
+
+<select id="scenario">
+
+<option value="criticism">
+Criticism
+</option>
+
+<option value="betrayal">
+Betrayal
+</option>
+
+<option value="loss">
+Loss
+</option>
+
+<option value="opportunity">
+Opportunity
+</option>
+
+<option value="cooperation">
+Cooperation
+</option>
+
+<option value="recognition">
+Recognition
+</option>
+
+<option value="conflict">
+Conflict
+</option>
+
+</select>
+
+<div class="actions">
+
+<button onclick="runScenario()">
+Run Scenario
+</button>
+
+<button onclick="clearTrajectory()">
+Clear
+</button>
+
+</div>
+
+<hr>
+
+<h3>Predicted Response</h3>
+
+<div id="scenarioResult">
+No scenario executed.
+</div>
+
+</div>
