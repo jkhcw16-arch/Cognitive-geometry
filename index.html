@@ -3,11 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>Response Space Explorer</title>
 
 <style>
+
 :root{
-    --bg:#f7f8fc;
+    --bg:#f4f6f9;
     --card:#ffffff;
     --text:#1f2937;
     --border:#d1d5db;
@@ -17,55 +19,58 @@
     --responsive:#22c55e;
 }
 
+.dark{
+    --bg:#111827;
+    --card:#1f2937;
+    --text:#f9fafb;
+    --border:#374151;
+}
+
 *{
     box-sizing:border-box;
-    margin:0;
-    padding:0;
 }
 
 body{
+    margin:0;
+    padding:24px;
+    font-family:Segoe UI,Arial,sans-serif;
     background:var(--bg);
     color:var(--text);
-    font-family:Inter,Segoe UI,sans-serif;
-    padding:24px;
 }
 
 .container{
-    max-width:1200px;
+    max-width:1400px;
     margin:auto;
 }
 
 header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
     margin-bottom:24px;
 }
 
 h1{
-    font-size:2rem;
-    margin-bottom:8px;
-}
-
-.subtitle{
-    color:#666;
-    line-height:1.5;
+    margin:0;
 }
 
 .grid{
     display:grid;
-    grid-template-columns:1fr 1fr;
+    grid-template-columns:repeat(auto-fit,minmax(450px,1fr));
     gap:20px;
 }
 
 .card{
     background:var(--card);
     border:1px solid var(--border);
-    border-radius:18px;
+    border-radius:16px;
     padding:20px;
 }
 
 label{
     display:flex;
     justify-content:space-between;
-    margin-top:18px;
+    margin-top:16px;
     font-weight:600;
 }
 
@@ -74,91 +79,101 @@ input[type=range]{
 }
 
 .metric{
-    font-size:3rem;
+    font-size:52px;
     font-weight:800;
-    margin-top:10px;
 }
 
 .badge{
     display:inline-block;
-    padding:8px 15px;
-    border-radius:999px;
+    margin-top:10px;
+    padding:10px 16px;
     color:white;
+    border-radius:999px;
     font-weight:700;
-    margin-top:12px;
 }
 
 .reactive{
     background:var(--reactive);
 }
+
 .balanced{
     background:var(--balanced);
 }
+
 .responsive{
     background:var(--responsive);
 }
 
-.interpretation{
-    margin-top:15px;
-    line-height:1.6;
-}
-
 svg{
     width:100%;
-    height:auto;
 }
 
-.axis{
-    stroke:#999;
+canvas{
+    width:100%;
+    border:1px solid var(--border);
+    border-radius:10px;
 }
 
-.shape{
-    fill:rgba(37,99,235,.35);
-    stroke:var(--accent);
-    stroke-width:3;
+button{
+    cursor:pointer;
+    padding:10px 16px;
+    border:none;
+    border-radius:8px;
+    background:var(--accent);
+    color:white;
 }
 
-.matrix{
-    margin-top:15px;
+button:hover{
+    opacity:.9;
 }
 
-.value{
-    font-size:1.3rem;
-    font-weight:700;
+input[type=text]{
+    width:100%;
+    padding:10px;
+    margin-bottom:10px;
 }
 
-.footer{
-    margin-top:18px;
-    color:#666;
+select{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
 }
 
-@media(max-width:900px){
-    .grid{
-        grid-template-columns:1fr;
-    }
+.actions{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-top:10px;
 }
 
-.dark{
-    --bg:#111827;
-    --card:#1f2937;
-    --text:#f3f4f6;
-    --border:#374151;
+.small{
+    font-size:14px;
+    opacity:.8;
 }
+
 </style>
 </head>
+
 <body>
 
 <div class="container">
 
 <header>
+<div>
 <h1>Response Space Explorer</h1>
-<p class="subtitle">
-A cognitive geometry model demonstrating how Time, Identity,
-Knowledge, and Emotion shape the space between reaction and response.
-</p>
+<div class="small">
+Context → Time → Identity → Value → Response
+</div>
+</div>
+
+<button onclick="toggleDarkMode()">
+Toggle Theme
+</button>
 </header>
 
 <div class="grid">
+
+<!-- CONTROLS -->
 
 <div class="card">
 
@@ -190,19 +205,31 @@ Knowledge, and Emotion shape the space between reaction and response.
 
 </div>
 
+<!-- RESULTS -->
+
 <div class="card">
 
 <h2>Response Capacity</h2>
 
-<div class="metric" id="score">0</div>
+<div id="score" class="metric">0</div>
 
 <div id="state" class="badge balanced">
 Balanced
 </div>
 
-<div id="description" class="interpretation"></div>
+<p id="description"></p>
+
+<hr>
+
+<h3>Value Orientation</h3>
+
+<div id="valueStrength">
+50%
+</div>
 
 </div>
+
+<!-- AWARENESS SPACE -->
 
 <div class="card">
 
@@ -210,37 +237,97 @@ Balanced
 
 <svg viewBox="0 0 400 400">
 
-<line class="axis" x1="200" y1="20" x2="200" y2="380"/>
-<line class="axis" x1="20" y1="200" x2="380" y2="200"/>
+<line x1="200" y1="20"
+      x2="200" y2="380"
+      stroke="gray"/>
+
+<line x1="20" y1="200"
+      x2="380" y2="200"
+      stroke="gray"/>
 
 <text x="210" y="35">Future</text>
-<text x="210" y="392">Past</text>
+<text x="210" y="395">Past</text>
 
-<text x="10" y="195">Others</text>
-<text x="333" y="195">Self</text>
+<text x="10" y="190">Others</text>
+<text x="330" y="190">Self</text>
 
-<polygon id="space"
-class="shape"
-points="200,150 150,200 200,250 250,200">
+<polygon
+id="space"
+points="200,100 100,200 200,300 300,200"
+fill="rgba(37,99,235,.3)"
+stroke="#2563eb"
+stroke-width="3">
 </polygon>
 
 </svg>
 
 </div>
 
+<!-- RADAR -->
+
 <div class="card">
 
-<h2>Value Orientation</h2>
+<h2>Cognitive Radar</h2>
 
-<div class="matrix">
-<div>Constructive Influence:
-<span class="value" id="valueStrength">50%</span>
-</div>
+<canvas id="radar"
+width="400"
+height="400">
+</canvas>
+
 </div>
 
-<div class="footer">
-Expanded awareness increases the probability of creating value for
-others rather than reacting from immediate emotional projections.
+<!-- HISTORY -->
+
+<div class="card">
+
+<h2>Response History</h2>
+
+<canvas id="historyChart"
+width="700"
+height="250">
+</canvas>
+
+</div>
+
+<!-- SAVED STATES -->
+
+<div class="card">
+
+<h2>Saved States</h2>
+
+<input
+id="stateName"
+type="text"
+placeholder="Scenario name">
+
+<div class="actions">
+
+<button onclick="saveState()">
+Save
+</button>
+
+<button onclick="exportStates()">
+Export
+</button>
+
+<button onclick="importStates()">
+Import
+</button>
+
+</div>
+
+<select id="stateList"></select>
+
+<div class="actions">
+
+<button onclick="loadState()">
+Load
+</button>
+
+<button onclick="deleteState()">
+Delete
+</button>
+
 </div>
 
 </div>
@@ -251,42 +338,438 @@ others rather than reacting from immediate emotional projections.
 
 <script>
 
-const t = document.getElementById('t');
-const i = document.getElementById('i');
-const k = document.getElementById('k');
-const e = document.getElementById('e');
+const t=document.getElementById('t');
+const i=document.getElementById('i');
+const k=document.getElementById('k');
+const e=document.getElementById('e');
 
-const space = document.getElementById('space');
-
-const score = document.getElementById('score');
-const state = document.getElementById('state');
-const description = document.getElementById('description');
-const valueStrength = document.getElementById('valueStrength');
+const history=[];
 
 function update(){
 
-const T = Number(t.value);
-const I = Number(i.value);
-const K = Number(k.value);
-const E = Number(e.value);
+let T=Number(t.value);
+let I=Number(i.value);
+let K=Number(k.value);
+let E=Number(e.value);
 
-tv.textContent = T;
-iv.textContent = I;
-kv.textContent = K;
-ev.textContent = E;
+tv.textContent=T;
+iv.textContent=I;
+kv.textContent=K;
+ev.textContent=E;
 
-const responseCapacity =
-Math.round((T * I * K)/(100 * E));
+let R=Math.round(
+(T*I*K)/(100*E)
+);
 
-score.textContent = responseCapacity;
+score.textContent=R;
 
-let label = "Balanced";
-let css = "badge balanced";
-let text =
-"Moderate awareness creates a balance between emotional reaction and deliberate response.";
+let label="Balanced";
+let cls="badge balanced";
+let text="Moderate awareness supports reflection.";
 
-if(responseCapacity < 20){
-    label = "Reactive";
-    css = "badge reactive";
-    text =
-    "Emotional dominance compresses awareness, increasing immediate reactions and reducing
+if(R < 20){
+label="Reactive";
+cls="badge reactive";
+text="Emotion dominates awareness.";
+}
+
+if(R > 50){
+label="Responsive";
+cls="badge responsive";
+text="Expanded awareness supports intentional response.";
+}
+
+state.className=cls;
+state.textContent=label;
+description.textContent=text;
+
+valueStrength.textContent=
+Math.min(
+100,
+Math.round(
+(T+I+K)/3-(E*0.3)
+)
+)+"%";
+
+const size=Math.max(
+20,
+Math.min(
+160,
+R*2
+)
+);
+
+space.setAttribute(
+"points",
+`
+200,${200-size}
+${200-size},200
+200,${200+size}
+${200+size},200
+`
+);
+
+history.push(R);
+
+if(history.length>150){
+history.shift();
+}
+
+drawHistory();
+drawRadar();
+
+}
+
+function drawHistory(){
+
+const canvas=
+document.getElementById(
+'historyChart'
+);
+
+const ctx=
+canvas.getContext('2d');
+
+ctx.clearRect(
+0,
+0,
+canvas.width,
+canvas.height
+);
+
+if(history.length<2) return;
+
+let max=Math.max(...history);
+
+ctx.beginPath();
+
+history.forEach((v,index)=>{
+
+let x=
+(index/(history.length-1))
+*canvas.width;
+
+let y=
+canvas.height-
+(v/max)
+*(canvas.height-20);
+
+if(index===0)
+ctx.moveTo(x,y);
+else
+ctx.lineTo(x,y);
+
+});
+
+ctx.strokeStyle="#2563eb";
+ctx.lineWidth=3;
+ctx.stroke();
+
+}
+
+function drawRadar(){
+
+const canvas=
+document.getElementById(
+'radar'
+);
+
+const ctx=
+canvas.getContext('2d');
+
+ctx.clearRect(
+0,
+0,
+canvas.width,
+canvas.height
+);
+
+const values=[
++ t.value,
++ i.value,
++ k.value,
++ e.value
+];
+
+const labels=[
+"Time",
+"Identity",
+"Knowledge",
+"Emotion"
+];
+
+const cx=200;
+const cy=200;
+const radius=130;
+
+ctx.strokeStyle="#ccc";
+
+for(let r=30;r<=130;r+=25){
+
+ctx.beginPath();
+
+ctx.arc(
+cx,
+cy,
+r,
+0,
+Math.PI*2
+);
+
+ctx.stroke();
+
+}
+
+ctx.beginPath();
+
+values.forEach((v,index)=>{
+
+const angle=
+(index*Math.PI/2)
+-Math.PI/2;
+
+const x=
+cx+
+Math.cos(angle)
+*radius
+*(v/100);
+
+const y=
+cy+
+Math.sin(angle)
+*radius
+*(v/100);
+
+if(index===0)
+ctx.moveTo(x,y);
+else
+ctx.lineTo(x,y);
+
+ctx.fillStyle="#222";
+
+ctx.fillText(
+labels[index],
+cx+
+Math.cos(angle)*160,
+cy+
+Math.sin(angle)*160
+);
+
+});
+
+ctx.closePath();
+
+ctx.fillStyle=
+"rgba(37,99,235,.3)";
+ctx.fill();
+
+ctx.strokeStyle=
+"#2563eb";
+ctx.lineWidth=3;
+ctx.stroke();
+
+}
+
+function saveState(){
+
+const name=
+document.getElementById(
+'stateName'
+).value.trim();
+
+if(!name) return;
+
+const states=
+JSON.parse(
+localStorage.getItem(
+'responseStates'
+)||"{}"
+);
+
+states[name]={
+T:t.value,
+I:i.value,
+K:k.value,
+E:e.value
+};
+
+localStorage.setItem(
+'responseStates',
+JSON.stringify(states)
+);
+
+loadStateList();
+
+}
+
+function loadState(){
+
+const name=
+document.getElementById(
+'stateList'
+).value;
+
+const states=
+JSON.parse(
+localStorage.getItem(
+'responseStates'
+)||"{}"
+);
+
+if(!states[name]) return;
+
+t.value=states[name].T;
+i.value=states[name].I;
+k.value=states[name].K;
+e.value=states[name].E;
+
+update();
+
+}
+
+function deleteState(){
+
+const name=
+document.getElementById(
+'stateList'
+).value;
+
+let states=
+JSON.parse(
+localStorage.getItem(
+'responseStates'
+)||"{}"
+);
+
+delete states[name];
+
+localStorage.setItem(
+'responseStates',
+JSON.stringify(states)
+);
+
+loadStateList();
+
+}
+
+function loadStateList(){
+
+const select=
+document.getElementById(
+'stateList'
+);
+
+select.innerHTML="";
+
+const states=
+JSON.parse(
+localStorage.getItem(
+'responseStates'
+)||"{}"
+);
+
+for(const name in states){
+
+const option=
+document.createElement(
+'option'
+);
+
+option.textContent=name;
+option.value=name;
+
+select.appendChild(
+option
+);
+
+}
+}
+
+function exportStates(){
+
+const data=
+localStorage.getItem(
+'responseStates'
+)||"{}";
+
+const blob=
+new Blob(
+[data],
+{type:'application/json'}
+);
+
+const a=
+document.createElement('a');
+
+a.href=
+URL.createObjectURL(blob);
+
+a.download=
+'response-states.json';
+
+a.click();
+
+}
+
+function importStates(){
+
+const input=
+document.createElement(
+'input'
+);
+
+input.type='file';
+
+input.accept='.json';
+
+input.onchange=e=>{
+
+const file=
+e.target.files[0];
+
+const reader=
+new FileReader();
+
+reader.onload=event=>{
+
+localStorage.setItem(
+'responseStates',
+event.target.result
+);
+
+loadStateList();
+
+};
+
+reader.readAsText(file);
+
+};
+
+input.click();
+
+}
+
+function toggleDarkMode(){
+
+document.body.classList.toggle(
+'dark'
+);
+
+}
+
+[t,i,k,e].forEach(slider=>{
+
+slider.addEventListener(
+'input',
+update
+);
+
+});
+
+loadStateList();
+update();
+
+</script>
+
+</body>
+</html>
