@@ -845,3 +845,345 @@ No scenario executed.
 </div>
 
 </div>
+const trajectoryHistory = [];
+
+const scenarios = {
+
+criticism:{
+emotion:+20,
+identity:-5,
+knowledge:+2,
+time:-10
+},
+
+betrayal:{
+emotion:+35,
+identity:-20,
+knowledge:+5,
+time:-15
+},
+
+loss:{
+emotion:+25,
+identity:-10,
+knowledge:+10,
+time:-8
+},
+
+opportunity:{
+emotion:+5,
+identity:+5,
+knowledge:+15,
+time:+20
+},
+
+cooperation:{
+emotion:-10,
+identity:+20,
+knowledge:+10,
+time:+10
+},
+
+recognition:{
+emotion:-5,
+identity:+15,
+knowledge:+5,
+time:+10
+},
+
+conflict:{
+emotion:+30,
+identity:-10,
+knowledge:+5,
+time:-10
+}
+
+};
+function runScenario(){
+
+const name =
+document.getElementById(
+"scenario"
+).value;
+
+const event =
+scenarios[name];
+
+let T =
+Number(t.value);
+
+let I =
+Number(i.value);
+
+let K =
+Number(k.value);
+
+let E =
+Number(e.value);
+
+T =
+Math.max(
+0,
+Math.min(
+100,
+T + event.time
+)
+);
+
+I =
+Math.max(
+0,
+Math.min(
+100,
+I + event.identity
+)
+);
+
+K =
+Math.max(
+0,
+Math.min(
+100,
+K + event.knowledge
+)
+);
+
+E =
+Math.max(
+1,
+Math.min(
+100,
+E + event.emotion
+)
+);
+
+const projectedResponse =
+Math.round(
+(T*I*K)/(100*E)
+);
+
+trajectoryHistory.push({
+scenario:name,
+response:projectedResponse
+});
+
+drawTrajectory();
+
+let interpretation;
+
+if(projectedResponse < 20){
+
+interpretation =
+"Likely Reactive. Emotional load exceeds available response space.";
+
+}
+else if(projectedResponse < 50){
+
+interpretation =
+"Balanced. Some reflective capacity remains available.";
+
+}
+else{
+
+interpretation =
+"Responsive. Awareness absorbs the disruption and enables intentional action.";
+
+}
+
+document.getElementById(
+"scenarioResult"
+).innerHTML = `
+<b>${name}</b><br>
+Projected Capacity:
+${projectedResponse}<br>
+${interpretation}
+`;
+
+}
+function drawTrajectory(){
+
+const canvas =
+document.getElementById(
+"trajectoryChart"
+);
+
+const ctx =
+canvas.getContext("2d");
+
+ctx.clearRect(
+0,
+0,
+canvas.width,
+canvas.height
+);
+
+if(
+trajectoryHistory.length < 1
+) return;
+
+const max =
+Math.max(
+...trajectoryHistory.map(
+x=>x.response
+),
+100
+);
+
+ctx.beginPath();
+
+trajectoryHistory.forEach(
+(point,index)=>{
+
+const x =
+(index+1)
+*
+(canvas.width/
+(trajectoryHistory.length+1));
+
+const y =
+canvas.height -
+(point.response/max)
+*
+(canvas.height-40);
+
+if(index===0)
+ctx.moveTo(x,y);
+else
+ctx.lineTo(x,y);
+
+ctx.fillStyle =
+"#2563eb";
+
+ctx.beginPath();
+
+ctx.arc(
+x,
+y,
+5,
+0,
+Math.PI*2
+);
+
+ctx.fill();
+
+ctx.fillStyle =
+"#555";
+
+ctx.fillText(
+point.scenario,
+x-20,
+canvas.height-10
+);
+
+ctx.beginPath();
+
+});
+
+ctx.strokeStyle =
+"#2563eb";
+
+ctx.lineWidth=3;
+
+ctx.stroke();
+
+}
+function drawTrajectory(){
+
+const canvas =
+document.getElementById(
+"trajectoryChart"
+);
+
+const ctx =
+canvas.getContext("2d");
+
+ctx.clearRect(
+0,
+0,
+canvas.width,
+canvas.height
+);
+
+if(
+trajectoryHistory.length < 1
+) return;
+
+const max =
+Math.max(
+...trajectoryHistory.map(
+x=>x.response
+),
+100
+);
+
+ctx.beginPath();
+
+trajectoryHistory.forEach(
+(point,index)=>{
+
+const x =
+(index+1)
+*
+(canvas.width/
+(trajectoryHistory.length+1));
+
+const y =
+canvas.height -
+(point.response/max)
+*
+(canvas.height-40);
+
+if(index===0)
+ctx.moveTo(x,y);
+else
+ctx.lineTo(x,y);
+
+ctx.fillStyle =
+"#2563eb";
+
+ctx.beginPath();
+
+ctx.arc(
+x,
+y,
+5,
+0,
+Math.PI*2
+);
+
+ctx.fill();
+
+ctx.fillStyle =
+"#555";
+
+ctx.fillText(
+point.scenario,
+x-20,
+canvas.height-10
+);
+
+ctx.beginPath();
+
+});
+
+ctx.strokeStyle =
+"#2563eb";
+
+ctx.lineWidth=3;
+
+ctx.stroke();
+
+}
+   function clearTrajectory(){
+
+trajectoryHistory.length = 0;
+
+drawTrajectory();
+
+document.getElementById(
+"scenarioResult"
+).innerHTML =
+"No scenario executed.";
+
+}
+ 
