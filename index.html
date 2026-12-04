@@ -5,167 +5,72 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Response Space Explorer</title>
   <style>
-    :root { --bg:#f4f6f9; --card:#fff; --text:#1f2937; --border:#d1d5db; --accent:#2563eb; --reactive:#ef4444; --balanced:#eab308; --responsive:#22c55e; }
-    .dark { --bg:#111827; --card:#1f2937; --text:#f9fafb; --border:#374151; }
-    * { box-sizing:border-box; }
-    body { margin:0; padding:24px; font-family:Segoe UI,Arial,sans-serif; background:var(--bg); color:var(--text); }
-    .container { max-width:1400px; margin:auto; }
-    header { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:24px; }
-    h1 { margin:0; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)); gap:20px; }
-    .card { min-width:0; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px; }
-    label { display:flex; justify-content:space-between; gap:12px; margin-top:16px; font-weight:600; }
-    input[type=range] { width:100%; }
-    input[type=text], select { width:100%; padding:10px; margin-top:10px; color:var(--text); background:var(--card); border:1px solid var(--border); border-radius:6px; }
-    .metric { font-size:52px; font-weight:800; }
-    .badge { display:inline-block; margin-top:10px; padding:10px 16px; color:white; border-radius:999px; font-weight:700; }
-    .reactive { background:var(--reactive); } .balanced { background:var(--balanced); } .responsive { background:var(--responsive); }
-    svg, canvas { width:100%; }
-    canvas { border:1px solid var(--border); border-radius:10px; }
-    button { cursor:pointer; padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:white; }
-    button:hover { opacity:.9; }
-    .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
-    .small { font-size:14px; opacity:.8; }
-    @media (max-width:600px) { body { padding:14px; } header { align-items:flex-start; } .metric { font-size:42px; } }
+    :root{--bg:#f4f6f9;--card:#fff;--text:#1f2937;--border:#d1d5db;--accent:#2563eb;--reactive:#ef4444;--balanced:#eab308;--responsive:#22c55e}
+    .dark{--bg:#111827;--card:#1f2937;--text:#f9fafb;--border:#374151}*{box-sizing:border-box}
+    body{margin:0;padding:24px;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}.container{max-width:1400px;margin:auto}
+    header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}h1{margin:0}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}.card{min-width:0;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px}
+    label{display:flex;justify-content:space-between;gap:12px;margin-top:16px;font-weight:600}input[type=range]{width:100%}
+    input[type=text],select{width:100%;padding:10px;margin-top:10px;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:6px}
+    .metric{font-size:52px;font-weight:800}.badge{display:inline-block;margin-top:10px;padding:10px 16px;color:white;border-radius:999px;font-weight:700}
+    .reactive{background:var(--reactive)}.balanced{background:var(--balanced)}.responsive{background:var(--responsive)}svg,canvas{width:100%}canvas{border:1px solid var(--border);border-radius:10px}
+    button{cursor:pointer;padding:10px 16px;border:0;border-radius:8px;background:var(--accent);color:white}button:hover{opacity:.9}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.small{font-size:14px;opacity:.8}
+    @media(max-width:600px){body{padding:14px}header{align-items:flex-start}.metric{font-size:42px}}
   </style>
 </head>
 <body>
   <div class="container">
-    <header>
-      <div><h1>Response Space Explorer</h1><div class="small">Context → Time → Identity → Value → Response</div></div>
-      <button id="themeButton" type="button">Toggle Theme</button>
-    </header>
+    <header><div><h1>Response Space Explorer</h1><div class="small">Context → Time → Identity → Value → Response</div></div><button id="themeButton" type="button">Toggle Theme</button></header>
     <main class="grid">
-      <section class="card" aria-labelledby="dimensionsHeading">
-        <h2 id="dimensionsHeading">Dimensions</h2>
+      <section class="card"><h2>Dimensions</h2>
         <label for="t"><span>Temporal Awareness</span><span id="tv">50</span></label><input id="t" type="range" min="0" max="100" value="50">
         <label for="i"><span>Identity Awareness</span><span id="iv">50</span></label><input id="i" type="range" min="0" max="100" value="50">
         <label for="k"><span>Knowledge Breadth</span><span id="kv">50</span></label><input id="k" type="range" min="0" max="100" value="50">
         <label for="e"><span>Emotional Dominance</span><span id="ev">50</span></label><input id="e" type="range" min="1" max="100" value="50">
       </section>
-      <section class="card" aria-labelledby="capacityHeading">
-        <h2 id="capacityHeading">Response Capacity</h2><div id="score" class="metric">0</div><div id="state" class="badge balanced">Balanced</div><p id="description"></p><hr><h3>Value Orientation</h3><div id="valueStrength">50%</div>
-      </section>
-      <section class="card"><h2>Awareness Space</h2>
-        <svg viewBox="0 0 400 400" role="img" aria-label="Awareness space chart">
-          <line x1="200" y1="20" x2="200" y2="380" stroke="gray"/><line x1="20" y1="200" x2="380" y2="200" stroke="gray"/>
-          <text x="210" y="35">Future</text><text x="210" y="395">Past</text><text x="10" y="190">Others</text><text x="330" y="190">Self</text>
-          <polygon id="space" points="200,100 100,200 200,300 300,200" fill="rgba(37,99,235,.3)" stroke="#2563eb" stroke-width="3"></polygon>
-        </svg>
-      </section>
+      <section class="card"><h2>Response Capacity</h2><div id="score" class="metric">0</div><div id="state" class="badge balanced">Balanced</div><p id="description"></p><hr><h3>Value Orientation</h3><div id="valueStrength">50%</div></section>
+      <section class="card"><h2>Awareness Space</h2><svg viewBox="0 0 400 400" role="img" aria-label="Awareness space chart"><line x1="200" y1="20" x2="200" y2="380" stroke="gray"/><line x1="20" y1="200" x2="380" y2="200" stroke="gray"/><text x="210" y="35">Future</text><text x="210" y="395">Past</text><text x="10" y="190">Others</text><text x="330" y="190">Self</text><polygon id="space" points="200,100 100,200 200,300 300,200" fill="rgba(37,99,235,.3)" stroke="#2563eb" stroke-width="3"></polygon></svg></section>
       <section class="card"><h2>Response Trajectory</h2><canvas id="trajectoryChart" width="700" height="300" aria-label="Scenario response trajectory"></canvas></section>
       <section class="card"><h2>Cognitive Radar</h2><canvas id="radar" width="400" height="400" aria-label="Cognitive dimensions radar chart"></canvas></section>
       <section class="card"><h2>Response History</h2><canvas id="historyChart" width="700" height="250" aria-label="Response capacity history"></canvas></section>
-      <section class="card"><h2>Saved States</h2>
-        <input id="stateName" type="text" placeholder="Scenario name" aria-label="Saved state name">
-        <div class="actions"><button id="saveStateButton" type="button">Save</button><button id="exportStatesButton" type="button">Export</button><button id="importStatesButton" type="button">Import</button></div>
-        <select id="stateList" aria-label="Saved states"></select><div class="actions"><button id="loadStateButton" type="button">Load</button><button id="deleteStateButton" type="button">Delete</button></div>
-      </section>
-      <section class="card"><h2>Custom Scenario Designer</h2>
-        <input id="customName" type="text" placeholder="Scenario name" aria-label="Custom scenario name">
+      <section class="card"><h2>Saved States</h2><input id="stateName" type="text" placeholder="Scenario name" aria-label="Saved state name"><div class="actions"><button id="saveStateButton" type="button">Save</button><button id="exportStatesButton" type="button">Export</button><button id="importStatesButton" type="button">Import</button></div><select id="stateList" aria-label="Saved states"></select><div class="actions"><button id="loadStateButton" type="button">Load</button><button id="deleteStateButton" type="button">Delete</button></div></section>
+      <section class="card"><h2>Custom Scenario Designer</h2><input id="customName" type="text" placeholder="Scenario name" aria-label="Custom scenario name">
         <label for="timeEffect">Time Effect <span id="timeEffectValue">0</span></label><input id="timeEffect" type="range" min="-50" max="50" value="0">
         <label for="identityEffect">Identity Effect <span id="identityEffectValue">0</span></label><input id="identityEffect" type="range" min="-50" max="50" value="0">
         <label for="knowledgeEffect">Knowledge Effect <span id="knowledgeEffectValue">0</span></label><input id="knowledgeEffect" type="range" min="-50" max="50" value="0">
         <label for="emotionEffect">Emotion Effect <span id="emotionEffectValue">0</span></label><input id="emotionEffect" type="range" min="-50" max="50" value="0">
-        <div class="actions"><button id="createScenarioButton" type="button">Create Scenario</button><button id="resetScenarioButton" type="button">Reset</button></div>
+        <div class="actions"><button id="createScenarioButton" type="button">Create Scenario</button><button id="resetScenarioButton" type="button">Reset</button><button id="deleteScenarioButton" type="button">Delete Scenario</button></div>
       </section>
-      <section class="card"><h2>Scenario Simulator</h2><p>Select an event and observe the predicted response trajectory.</p>
-        <select id="scenario" aria-label="Scenario"><option value="criticism">Criticism</option><option value="betrayal">Betrayal</option><option value="loss">Loss</option><option value="opportunity">Opportunity</option><option value="cooperation">Cooperation</option><option value="recognition">Recognition</option><option value="conflict">Conflict</option></select>
-        <div class="actions"><button id="runScenarioButton" type="button">Run Scenario</button><button id="clearTrajectoryButton" type="button">Clear</button></div><hr><h3>Predicted Response</h3><div id="scenarioResult" aria-live="polite">No scenario executed.</div>
-      </section>
+      <section class="card"><h2>Scenario Simulator</h2><p>Select an event and observe the predicted response trajectory.</p><select id="scenario" aria-label="Scenario"><option value="criticism">Criticism</option><option value="betrayal">Betrayal</option><option value="loss">Loss</option><option value="opportunity">Opportunity</option><option value="cooperation">Cooperation</option><option value="recognition">Recognition</option><option value="conflict">Conflict</option></select><div class="actions"><button id="runScenarioButton" type="button">Run Scenario</button><button id="clearTrajectoryButton" type="button">Clear</button></div><hr><h3>Predicted Response</h3><div id="scenarioResult" aria-live="polite">No scenario executed.</div></section>
     </main>
   </div>
   <script>
-    const t = document.getElementById('t'), i = document.getElementById('i'), k = document.getElementById('k'), e = document.getElementById('e');
-    const responseHistory = [], trajectoryHistory = [];
-    const scenarios = {
-      criticism:{emotion:20,identity:-5,knowledge:2,time:-10}, betrayal:{emotion:35,identity:-20,knowledge:5,time:-15},
-      loss:{emotion:25,identity:-10,knowledge:10,time:-8}, opportunity:{emotion:5,identity:5,knowledge:15,time:20},
-      cooperation:{emotion:-10,identity:20,knowledge:10,time:10}, recognition:{emotion:-5,identity:15,knowledge:5,time:10},
-      conflict:{emotion:30,identity:-10,knowledge:5,time:-10}
-    };
-    let customScenarios = readStorage('customScenarios', {});
-    const $ = id => document.getElementById(id);
-    const clamp = value => Math.max(0, Math.min(100, value));
-    function readStorage(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; } }
-    function calculateResponse(T,I,K,E) { return Math.round((T*I*K)/(100*Math.max(1,E))); }
-    function update() {
-      const T=Number(t.value), I=Number(i.value), K=Number(k.value), E=Number(e.value);
-      $('tv').textContent=T; $('iv').textContent=I; $('kv').textContent=K; $('ev').textContent=E;
-      const R=calculateResponse(T,I,K,E); $('score').textContent=R;
-      let label='Balanced', cls='badge balanced', text='Moderate awareness supports reflection.';
-      if(R<20){label='Reactive';cls='badge reactive';text='Emotion dominates awareness.';}
-      if(R>50){label='Responsive';cls='badge responsive';text='Expanded awareness supports intentional response.';}
-      $('state').className=cls; $('state').textContent=label; $('description').textContent=text;
-      $('valueStrength').textContent=`${Math.max(0,Math.min(100,Math.round((T+I+K)/3-E*.3)))}%`;
-      const size=Math.max(20,Math.min(160,R*2)); $('space').setAttribute('points',`200,${200-size} ${200-size},200 200,${200+size} ${200+size},200`);
-      responseHistory.push(R); if(responseHistory.length>150) responseHistory.shift(); drawHistory(); drawRadar();
-    }
-    function drawHistory() {
-      const canvas=$('historyChart'),ctx=canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height); if(responseHistory.length<2)return;
-      const max=Math.max(1,...responseHistory); ctx.beginPath(); responseHistory.forEach((v,n)=>{const x=n/(responseHistory.length-1)*canvas.width,y=canvas.height-v/max*(canvas.height-20);n===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
-      ctx.strokeStyle='#2563eb';ctx.lineWidth=3;ctx.stroke();
-    }
-    function drawRadar() {
-      const canvas=$('radar'),ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);
-      const values=[+t.value,+i.value,+k.value,+e.value],labels=['Time','Identity','Knowledge','Emotion'],cx=200,cy=200,radius=130;
-      ctx.strokeStyle='#999';for(let r=30;r<=radius;r+=25){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();}
-      ctx.beginPath();values.forEach((v,n)=>{const a=n*Math.PI/2-Math.PI/2,x=cx+Math.cos(a)*radius*v/100,y=cy+Math.sin(a)*radius*v/100;n===0?ctx.moveTo(x,y):ctx.lineTo(x,y);ctx.fillStyle=getComputedStyle(document.body).color;ctx.fillText(labels[n],cx+Math.cos(a)*160,cy+Math.sin(a)*160);});
-      ctx.closePath();ctx.fillStyle='rgba(37,99,235,.3)';ctx.fill();ctx.strokeStyle='#2563eb';ctx.lineWidth=3;ctx.stroke();
-    }
-    function drawTrajectory() {
-      const canvas=$('trajectoryChart'),ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);if(!trajectoryHistory.length)return;
-      const max=Math.max(100,...trajectoryHistory.map(p=>p.response)),left=36,right=canvas.width-16,top=20,bottom=canvas.height-42;
-      ctx.strokeStyle='#9ca3af';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,top);ctx.lineTo(left,bottom);ctx.lineTo(right,bottom);ctx.stroke();ctx.fillStyle=getComputedStyle(document.body).color;ctx.font='12px Arial';ctx.fillText('Capacity',4,14);ctx.fillText('Scenarios',right-52,canvas.height-8);
-      if(trajectoryHistory.length===1){const y=bottom-trajectoryHistory[0].response/max*(bottom-top);ctx.fillStyle='#2563eb';ctx.beginPath();ctx.arc((left+right)/2,y,5,0,Math.PI*2);ctx.fill();ctx.fillStyle=getComputedStyle(document.body).color;ctx.fillText(trajectoryHistory[0].scenario,left,canvas.height-8);return;}
-      ctx.beginPath();trajectoryHistory.forEach((p,n)=>{const x=left+n/(trajectoryHistory.length-1)*(right-left),y=bottom-p.response/max*(bottom-top);n===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});ctx.strokeStyle='#2563eb';ctx.lineWidth=3;ctx.stroke();
-      trajectoryHistory.forEach((p,n)=>{const x=left+n/(trajectoryHistory.length-1)*(right-left),y=bottom-p.response/max*(bottom-top);ctx.fillStyle='#2563eb';ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();ctx.fillStyle=getComputedStyle(document.body).color;ctx.fillText(p.scenario,Math.max(left,Math.min(right-60,x-20)),canvas.height-8);});
-    }
-    function runScenario() {
-      const name=$('scenario').value,event=scenarios[name]||customScenarios[name];if(!event)return;
-      const T=clamp(+t.value+event.time),I=clamp(+i.value+event.identity),K=clamp(+k.value+event.knowledge),E=Math.max(1,Math.min(100,+e.value+event.emotion));
-      const projectedResponse=calculateResponse(T,I,K,E);trajectoryHistory.push({scenario:name,response:projectedResponse});drawTrajectory();
-      let interpretation='Balanced. Some reflective capacity remains available.';if(projectedResponse<20)interpretation='Likely Reactive. Emotional load exceeds available response space.';else if(projectedResponse>=50)interpretation='Responsive. Awareness supports intentional action.';
-      $('scenarioResult').textContent=`${name}: Projected capacity ${projectedResponse}. ${interpretation}`;
-    }
-    function clearTrajectory(){trajectoryHistory.length=0;drawTrajectory();$('scenarioResult').textContent='No scenario executed.';}
-
-    function populateScenarioList() {
-      const select = $('scenario');
-      select.innerHTML = '';
-      Object.keys(scenarios).forEach(name => {
-        const option = document.createElement('option');
-        option.value = name;
-        option.textContent = name;
-        select.appendChild(option);
-      });
-      Object.keys(customScenarios).forEach(name => {
-        const option = document.createElement('option');
-        option.value = name;
-        option.textContent = '★ ' + name;
-        select.appendChild(option);
-      });
-    }
-
-    function saveCustomScenario() {
-      const name=$('customName').value.trim();if(!name){alert('Enter a scenario name.');return;}
-      customScenarios[name]={time:+$('timeEffect').value,identity:+$('identityEffect').value,knowledge:+$('knowledgeEffect').value,emotion:+$('emotionEffect').value};
-      localStorage.setItem('customScenarios',JSON.stringify(customScenarios));populateScenarioList();$('scenario').value=name;
-    }
-    function resetCustomScenario(){
-      $('customName').value='';['timeEffect','identityEffect','knowledgeEffect','emotionEffect'].forEach(id=>{$(id).value=0;$(id).dispatchEvent(new Event('input'));});
-    }
-    function loadStateList(){const select=$('stateList');select.replaceChildren();const states=readStorage('responseStates',{});Object.keys(states).forEach(name=>{const o=document.createElement('option');o.value=name;o.textContent=name;select.appendChild(o);});}
-    function saveState(){const name=$('stateName').value.trim();if(!name)return;const states=readStorage('responseStates',{});states[name]={T:t.value,I:i.value,K:k.value,E:e.value};localStorage.setItem('responseStates',JSON.stringify(states));loadStateList();}
-    function loadState(){const saved=readStorage('responseStates',{})[$('stateList').value];if(!saved)return;t.value=saved.T;i.value=saved.I;k.value=saved.K;e.value=saved.E;update();}
-    function deleteState(){const states=readStorage('responseStates',{});delete states[$('stateList').value];localStorage.setItem('responseStates',JSON.stringify(states));loadStateList();}
-    function exportStates(){const blob=new Blob([localStorage.getItem('responseStates')||'{}'],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='response-states.json';link.click();URL.revokeObjectURL(link.href);}
-    function importStates(){const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.addEventListener('change',()=>{const file=input.files&&input.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const states=JSON.parse(reader.result);if(!states||typeof states!=='object'||Array.isArray(states))throw new Error();localStorage.setItem('responseStates',JSON.stringify(states));loadStateList();}catch{alert('The selected file is not a valid saved-states JSON file.');}};reader.readAsText(file);});input.click();}
-    [t,i,k,e].forEach(slider=>slider.addEventListener('input',update));
-    ['timeEffect','identityEffect','knowledgeEffect','emotionEffect'].forEach(id=>$(id).addEventListener('input',()=>{const valueId={timeEffect:'timeEffectValue',identityEffect:'identityEffectValue',knowledgeEffect:'knowledgeEffectValue',emotionEffect:'emotionEffectValue'}[id];$(valueId).textContent=$(id).value;}));
-    $('themeButton').addEventListener('click',()=>{document.body.classList.toggle('dark');drawRadar();drawTrajectory();});
-    $('saveStateButton').addEventListener('click',saveState);$('loadStateButton').addEventListener('click',loadState);$('deleteStateButton').addEventListener('click',deleteState);$('exportStatesButton').addEventListener('click',exportStates);$('importStatesButton').addEventListener('click',importStates);
-    $('createScenarioButton').addEventListener('click',saveCustomScenario);$('resetScenarioButton').addEventListener('click',resetCustomScenario);$('runScenarioButton').addEventListener('click',runScenario);$('clearTrajectoryButton').addEventListener('click',clearTrajectory);
+    const t=$('t'),i=$('i'),k=$('k'),e=$('e');
+    const responseHistory=[],trajectoryHistory=[];
+    const scenarios={criticism:{emotion:20,identity:-5,knowledge:2,time:-10},betrayal:{emotion:35,identity:-20,knowledge:5,time:-15},loss:{emotion:25,identity:-10,knowledge:10,time:-8},opportunity:{emotion:5,identity:5,knowledge:15,time:20},cooperation:{emotion:-10,identity:20,knowledge:10,time:10},recognition:{emotion:-5,identity:15,knowledge:5,time:10},conflict:{emotion:30,identity:-10,knowledge:5,time:-10}};
+    const $=id=>document.getElementById(id),clamp=value=>Math.max(0,Math.min(100,value));
+    function readStorage(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}}
+    let customScenarios=readStorage('customScenarios',{});
+    function calculateResponse(T,I,K,E){return Math.round(T*I*K/(100*Math.max(1,E)))}
+    function update(){const T=+t.value,I=+i.value,K=+k.value,E=+e.value; $('tv').textContent=T;$('iv').textContent=I;$('kv').textContent=K;$('ev').textContent=E;const R=calculateResponse(T,I,K,E);$('score').textContent=R;let label='Balanced',cls='badge balanced',text='Moderate awareness supports reflection.';if(R<20){label='Reactive';cls='badge reactive';text='Emotion dominates awareness.'}if(R>50){label='Responsive';cls='badge responsive';text='Expanded awareness supports intentional response.'}$('state').className=cls;$('state').textContent=label;$('description').textContent=text;$('valueStrength').textContent=`${Math.max(0,Math.min(100,Math.round((T+I+K)/3-E*.3)))}%`;const size=Math.max(20,Math.min(160,R*2));$('space').setAttribute('points',`200,${200-size} ${200-size},200 200,${200+size} ${200+size},200`);responseHistory.push(R);if(responseHistory.length>150)responseHistory.shift();drawHistory();drawRadar()}
+    function drawHistory(){const c=$('historyChart'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);if(responseHistory.length<2)return;const max=Math.max(1,...responseHistory);ctx.beginPath();responseHistory.forEach((v,n)=>{const x=n/(responseHistory.length-1)*c.width,y=c.height-v/max*(c.height-20);n?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.strokeStyle='#2563eb';ctx.lineWidth=3;ctx.stroke()}
+    function drawRadar(){const c=$('radar'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);const vals=[+t.value,+i.value,+k.value,+e.value],labels=['Time','Identity','Knowledge','Emotion'],cx=200,cy=200,r=130;ctx.strokeStyle='#999';for(let d=30;d<=r;d+=25){ctx.beginPath();ctx.arc(cx,cy,d,0,Math.PI*2);ctx.stroke()}ctx.beginPath();vals.forEach((v,n)=>{const a=n*Math.PI/2-Math.PI/2,x=cx+Math.cos(a)*r*v/100,y=cy+Math.sin(a)*r*v/100;n?ctx.lineTo(x,y):ctx.moveTo(x,y);ctx.fillStyle=getComputedStyle(document.body).color;ctx.fillText(labels[n],cx+Math.cos(a)*160,cy+Math.sin(a)*160)});ctx.closePath();ctx.fillStyle='rgba(37,99,235,.3)';ctx.fill();ctx.strokeStyle='#2563eb';ctx.lineWidth=3;ctx.stroke()}
+    function drawTrajectory(){const c=$('trajectoryChart'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);if(!trajectoryHistory.length)return;const max=Math.max(100,...trajectoryHistory.map(p=>p.response)),left=36,right=c.width-16,top=20,bottom=c.height-42;ctx.strokeStyle='#9ca3af';ctx.beginPath();ctx.moveTo(left,top);ctx.lineTo(left,bottom);ctx.lineTo(right,bottom);ctx.stroke();ctx.fillStyle=getComputedStyle(document.body).color;ctx.font='12px Arial';ctx.fillText('Capacity',4,14);ctx.fillText('Scenarios',right-52,c.height-8);if(trajectoryHistory.length===1){const y=bottom-trajectoryHistory[0].response/max*(bottom-top);ctx.fillStyle='#2563eb';ctx.beginPath();ctx.arc((left+right)/2,y,5,0,Math.PI*2);ctx.fill();ctx.fillStyle=getComputedStyle(document.body).color;ctx.fillText(trajectoryHistory[0].scenario,left,c.height-8);return}ctx.beginPath();trajectoryHistory.forEach((p,n)=>{const x=left+n/(trajectoryHistory.length-1)*(right-left),y=bottom-p.response/max*(bottom-top);n?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.strokeStyle='#2563eb';ctx.lineWidth=3;ctx.stroke();trajectoryHistory.forEach((p,n)=>{const x=left+n/(trajectoryHistory.length-1)*(right-left),y=bottom-p.response/max*(bottom-top);ctx.fillStyle='#2563eb';ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();ctx.fillStyle=getComputedStyle(document.body).color;ctx.fillText(p.scenario,Math.max(left,Math.min(right-60,x-20)),c.height-8)})}
+    function runScenario(){const name=$('scenario').value,event=scenarios[name]||customScenarios[name];if(!event)return;const T=clamp(+t.value+event.time),I=clamp(+i.value+event.identity),K=clamp(+k.value+event.knowledge),E=Math.max(1,Math.min(100,+e.value+event.emotion)),projectedResponse=calculateResponse(T,I,K,E);trajectoryHistory.push({scenario:name,response:projectedResponse});drawTrajectory();let interpretation='Balanced. Some reflective capacity remains available.';if(projectedResponse<20)interpretation='Likely Reactive. Emotional load exceeds available response space.';else if(projectedResponse>=50)interpretation='Responsive. Awareness supports intentional action.';$('scenarioResult').textContent=`${name}: Projected capacity ${projectedResponse}. ${interpretation}`}
+    function clearTrajectory(){trajectoryHistory.length=0;drawTrajectory();$('scenarioResult').textContent='No scenario executed.'}
+    function populateScenarioList(){const select=$('scenario'),previous=select.value;select.replaceChildren();Object.keys(scenarios).forEach(name=>{const option=document.createElement('option');option.value=name;option.textContent=name;select.appendChild(option)});Object.keys(customScenarios).forEach(name=>{const option=document.createElement('option');option.value=name;option.textContent='★ '+name;select.appendChild(option)});if([...select.options].some(option=>option.value===previous))select.value=previous}
+    function saveCustomScenario(){const name=$('customName').value.trim();if(!name){alert('Enter a scenario name.');return}customScenarios[name]={time:+$('timeEffect').value,identity:+$('identityEffect').value,knowledge:+$('knowledgeEffect').value,emotion:+$('emotionEffect').value};localStorage.setItem('customScenarios',JSON.stringify(customScenarios));populateScenarioList();$('scenario').value=name;$('customName').value=''}
+    function deleteCustomScenario(){const selected=$('scenario').value;if(!customScenarios[selected])return;delete customScenarios[selected];localStorage.setItem('customScenarios',JSON.stringify(customScenarios));populateScenarioList()}
+    function resetCustomScenario(){$('customName').value='';['timeEffect','identityEffect','knowledgeEffect','emotionEffect'].forEach(id=>{$(id).value=0;$(id).dispatchEvent(new Event('input'))})}
+    function loadStateList(){const s=$('stateList');s.replaceChildren();Object.keys(readStorage('responseStates',{})).forEach(name=>{const o=document.createElement('option');o.value=name;o.textContent=name;s.appendChild(o)})}
+    function saveState(){const name=$('stateName').value.trim();if(!name)return;const states=readStorage('responseStates',{});states[name]={T:t.value,I:i.value,K:k.value,E:e.value};localStorage.setItem('responseStates',JSON.stringify(states));loadStateList()}
+    function loadState(){const s=readStorage('responseStates',{})[$('stateList').value];if(!s)return;t.value=s.T;i.value=s.I;k.value=s.K;e.value=s.E;update()}
+    function deleteState(){const states=readStorage('responseStates',{});delete states[$('stateList').value];localStorage.setItem('responseStates',JSON.stringify(states));loadStateList()}
+    function exportStates(){const blob=new Blob([localStorage.getItem('responseStates')||'{}'],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='response-states.json';a.click();URL.revokeObjectURL(a.href)}
+    function importStates(){const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.addEventListener('change',()=>{const file=input.files&&input.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const states=JSON.parse(reader.result);if(!states||typeof states!=='object'||Array.isArray(states))throw new Error();localStorage.setItem('responseStates',JSON.stringify(states));loadStateList()}catch{alert('The selected file is not a valid saved-states JSON file.')}};reader.readAsText(file)});input.click()}
+    [t,i,k,e].forEach(el=>el.addEventListener('input',update));
+    ['timeEffect','identityEffect','knowledgeEffect','emotionEffect'].forEach(id=>$(id).addEventListener('input',()=>{const labels={timeEffect:'timeEffectValue',identityEffect:'identityEffectValue',knowledgeEffect:'knowledgeEffectValue',emotionEffect:'emotionEffectValue'};$(labels[id]).textContent=$(id).value}));
+    $('themeButton').addEventListener('click',()=>{document.body.classList.toggle('dark');drawRadar();drawTrajectory()});$('saveStateButton').addEventListener('click',saveState);$('loadStateButton').addEventListener('click',loadState);$('deleteStateButton').addEventListener('click',deleteState);$('exportStatesButton').addEventListener('click',exportStates);$('importStatesButton').addEventListener('click',importStates);$('createScenarioButton').addEventListener('click',saveCustomScenario);$('resetScenarioButton').addEventListener('click',resetCustomScenario);$('deleteScenarioButton').addEventListener('click',deleteCustomScenario);$('runScenarioButton').addEventListener('click',runScenario);$('clearTrajectoryButton').addEventListener('click',clearTrajectory);
     loadStateList();populateScenarioList();update();drawTrajectory();
   </script>
 </body>
