@@ -7,24 +7,17 @@
   <style>
     :root{--bg:#f4f6f9;--card:#fff;--text:#1f2937;--border:#d1d5db;--accent:#2563eb;--reactive:#ef4444;--balanced:#eab308;--responsive:#22c55e}
     .dark{--bg:#111827;--card:#1f2937;--text:#f9fafb;--border:#374151}
-    *{box-sizing:border-box}
-    body{margin:0;padding:24px;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
-    .container{max-width:1400px;margin:auto}
-    header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
-    h1{margin:0}
-    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
-    .card{min-width:0;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px}
-    label{display:flex;justify-content:space-between;gap:12px;margin-top:16px;font-weight:600}
-    input[type=range]{width:100%}
+    *{box-sizing:border-box}body{margin:0;padding:24px;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
+    .container{max-width:1400px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}h1{margin:0}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}.card{min-width:0;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px}
+    label{display:flex;justify-content:space-between;gap:12px;margin-top:16px;font-weight:600}input[type=range]{width:100%}
     input[type=text],select{width:100%;padding:10px;margin-top:10px;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:6px}
     .metric{font-size:52px;font-weight:800}.badge{display:inline-block;margin-top:10px;padding:10px 16px;color:white;border-radius:999px;font-weight:700}
     .reactive{background:var(--reactive)}.balanced{background:var(--balanced)}.responsive{background:var(--responsive)}
     .tag{display:inline-block;margin-top:8px;padding:5px 10px;border-radius:999px;background:var(--accent);color:white;font-size:13px}
     .statistics{display:grid;gap:8px;margin-top:12px}.stat-row{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border);padding:6px 0}.stat-row strong{text-align:right}
-    svg,canvas{width:100%}canvas{border:1px solid var(--border);border-radius:10px}
-    button{cursor:pointer;padding:10px 16px;border:0;border-radius:8px;background:var(--accent);color:white}button:hover{opacity:.9}
-    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.small{font-size:14px;opacity:.8}
-    @media(max-width:600px){body{padding:14px}header{align-items:flex-start}.metric{font-size:42px}}
+    svg,canvas{width:100%}canvas{border:1px solid var(--border);border-radius:10px}button{cursor:pointer;padding:10px 16px;border:0;border-radius:8px;background:var(--accent);color:white}button:hover{opacity:.9}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.small{font-size:14px;opacity:.8}@media(max-width:600px){body{padding:14px}header{align-items:flex-start}.metric{font-size:42px}}
   </style>
 </head>
 <body>
@@ -59,12 +52,8 @@
     const $=id=>document.getElementById(id);
     const t=$('t'),i=$('i'),k=$('k'),e=$('e');
     const responseHistory=[],trajectoryHistory=[];
-    const scenarios={
-      criticism:{emotion:20,identity:-5,knowledge:2,time:-10,category:'Stress Events'},betrayal:{emotion:35,identity:-20,knowledge:5,time:-15,category:'Trauma Events'},
-      loss:{emotion:25,identity:-10,knowledge:10,time:-8,category:'Trauma Events'},opportunity:{emotion:5,identity:5,knowledge:15,time:20,category:'Opportunity Events'},
-      cooperation:{emotion:-10,identity:20,knowledge:10,time:10,category:'Social Events'},recognition:{emotion:-5,identity:15,knowledge:5,time:10,category:'Social Events'},
-      conflict:{emotion:30,identity:-10,knowledge:5,time:-10,category:'Stress Events'}
-    };
+    const scenarios={criticism:{emotion:20,identity:-5,knowledge:2,time:-10,category:'Stress Events'},betrayal:{emotion:35,identity:-20,knowledge:5,time:-15,category:'Trauma Events'},loss:{emotion:25,identity:-10,knowledge:10,time:-8,category:'Trauma Events'},opportunity:{emotion:5,identity:5,knowledge:15,time:20,category:'Opportunity Events'},cooperation:{emotion:-10,identity:20,knowledge:10,time:10,category:'Social Events'},recognition:{emotion:-5,identity:15,knowledge:5,time:10,category:'Social Events'},conflict:{emotion:30,identity:-10,knowledge:5,time:-10,category:'Stress Events'}};
+    const categories=['Stress Events','Growth Events','Social Events','Learning Events','Trauma Events','Opportunity Events'];
     const clamp=value=>Math.max(0,Math.min(100,value));
     function readStorage(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}}
     let customScenarios=readStorage('customScenarios',{});
@@ -73,10 +62,23 @@
     function drawHistory(){const c=$('historyChart'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);if(responseHistory.length<2)return;const max=Math.max(1,...responseHistory);ctx.beginPath();responseHistory.forEach((v,n)=>{const x=n/(responseHistory.length-1)*c.width,y=c.height-v/max*(c.height-20);n?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.strokeStyle='#2563eb';ctx.lineWidth=3;ctx.stroke()}
     function drawRadar(){const c=$('radar'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);const vals=[+t.value,+i.value,+k.value,+e.value],labels=['Time','Identity','Knowledge','Emotion'],cx=200,cy=200,r=130;ctx.strokeStyle='#999';for(let d=30;d<=r;d+=25){ctx.beginPath();ctx.arc(cx,cy,d,0,Math.PI*2);ctx.stroke()}ctx.beginPath();vals.forEach((v,n)=>{const a=n*Math.PI/2-Math.PI/2,x=cx+Math.cos(a)*r*v/100,y=cy+Math.sin(a)*r*v/100;n?ctx.lineTo(x,y):ctx.moveTo(x,y);ctx.fillStyle=getComputedStyle(document.body).color;ctx.fillText(labels[n],cx+Math.cos(a)*160,cy+Math.sin(a)*160)});ctx.closePath();ctx.fillStyle='rgba(37,99,235,.3)';ctx.fill();ctx.strokeStyle='#2563eb';ctx.lineWidth=3;ctx.stroke()}
     function drawTrajectory(){const c=$('trajectoryChart'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);if(!trajectoryHistory.length)return;const max=Math.max(100,...trajectoryHistory.map(p=>p.response)),left=36,right=c.width-16,top=20,bottom=c.height-42;ctx.strokeStyle='#9ca3af';ctx.beginPath();ctx.moveTo(left,top);ctx.lineTo(left,bottom);ctx.lineTo(right,bottom);ctx.stroke();ctx.fillStyle=getComputedStyle(document.body).color;ctx.font='12px Arial';ctx.fillText('Capacity',4,14);ctx.fillText('Scenarios',right-52,c.height-8);if(trajectoryHistory.length===1){const y=bottom-trajectoryHistory[0].response/max*(bottom-top);ctx.fillStyle='#2563eb';ctx.beginPath();ctx.arc((left+right)/2,y,5,0,Math.PI*2);ctx.fill();ctx.fillStyle=getComputedStyle(document.body).color;ctx.fillText(trajectoryHistory[0].scenario,left,c.height-8);return}ctx.beginPath();trajectoryHistory.forEach((p,n)=>{const x=left+n/(trajectoryHistory.length-1)*(right-left),y=bottom-p.response/max*(bottom-top);n?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.strokeStyle='#2563eb';ctx.lineWidth=3;ctx.stroke();trajectoryHistory.forEach((p,n)=>{const x=left+n/(trajectoryHistory.length-1)*(right-left),y=bottom-p.response/max*(bottom-top);ctx.fillStyle='#2563eb';ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();ctx.fillStyle=getComputedStyle(document.body).color;ctx.fillText(p.scenario,Math.max(left,Math.min(right-60,x-20)),c.height-8)})}
-    function updateScenarioStatistics(){if(!trajectoryHistory.length){$('averageResponse').textContent='—';$('bestResponse').textContent='—';$('worstResponse').textContent='—';$('mostDisruptive').textContent='—';$('mostGrowth').textContent='—';return}const responses=trajectoryHistory.map(p=>p.response);const average=Math.round(responses.reduce((sum,v)=>sum+v,0)/responses.length);const best=trajectoryHistory.reduce((a,b)=>b.response>a.response?b:a);const worst=trajectoryHistory.reduce((a,b)=>b.response<a.response?b:a);const highestDisruption=trajectoryHistory.reduce((a,b)=>{const aEvent=scenarios[a.scenario]||customScenarios[a.scenario]||{},bEvent=scenarios[b.scenario]||customScenarios[b.scenario]||{};return (bEvent.emotion||0)-(aEvent.emotion||0)>0?b:a});const highestGrowth=trajectoryHistory.reduce((a,b)=>{const aEvent=scenarios[a.scenario]||customScenarios[a.scenario]||{},bEvent=scenarios[b.scenario]||customScenarios[b.scenario]||{};const aGrowth=(aEvent.knowledge||0)+(aEvent.identity||0)+(aEvent.time||0)-(aEvent.emotion||0);const bGrowth=(bEvent.knowledge||0)+(bEvent.identity||0)+(bEvent.time||0)-(bEvent.emotion||0);return bGrowth>aGrowth?b:a});$('averageResponse').textContent=average;$('bestResponse').textContent=`${best.response} — ${best.scenario}`;$('worstResponse').textContent=`${worst.response} — ${worst.scenario}`;$('mostDisruptive').textContent=`${highestDisruption.scenario} (${highestDisruption.response})`;$('mostGrowth').textContent=`${highestGrowth.scenario} (${highestGrowth.response})`}
-    function runScenario(){const name=$('scenario').value,event=scenarios[name]||customScenarios[name];if(!event)return;const T=clamp(+t.value+event.time),I=clamp(+i.value+event.identity),K=clamp(+k.value+event.knowledge),E=Math.max(1,Math.min(100,+e.value+event.emotion)),projectedResponse=calculateResponse(T,I,K,E);trajectoryHistory.push({scenario:name,response:projectedResponse});drawTrajectory();updateScenarioStatistics();let interpretation='Balanced. Some reflective capacity remains available.';if(projectedResponse<20)interpretation='Likely Reactive. Emotional load exceeds available response space.';else if(projectedResponse>=50)interpretation='Responsive. Awareness supports intentional action.';$('scenarioResult').textContent=`${name}: Projected capacity ${projectedResponse}. ${interpretation}`}
+    function updateScenarioStatistics(){
+      // All statistics are derived solely from the recorded trajectory entries.
+      if(!trajectoryHistory.length){$('averageResponse').textContent='—';$('bestResponse').textContent='—';$('worstResponse').textContent='—';$('mostDisruptive').textContent='—';$('mostGrowth').textContent='—';return}
+      const average=trajectoryHistory.reduce((sum,point)=>sum+point.response,0)/trajectoryHistory.length;
+      const best=trajectoryHistory.reduce((current,point)=>point.response>current.response?point:current);
+      const worst=trajectoryHistory.reduce((current,point)=>point.response<current.response?point:current);
+      $('averageResponse').textContent=Math.round(average);
+      $('bestResponse').textContent=`${best.response} — ${best.scenario}`;
+      $('worstResponse').textContent=`${worst.response} — ${worst.scenario}`;
+      // In this capacity model the lowest recorded response is most disruptive,
+      // while the highest recorded response is most growth-producing.
+      $('mostDisruptive').textContent=`${worst.scenario} (${worst.response})`;
+      $('mostGrowth').textContent=`${best.scenario} (${best.response})`;
+    }
+    function runScenario(){const name=$('scenario').value,event=scenarios[name]||customScenarios[name];if(!event)return;const T=clamp(+t.value+event.time),I=clamp(+i.value+event.identity),K=clamp(+k.value+event.knowledge),E=Math.max(1,Math.min(100,+e.value+event.emotion)),projectedResponse=calculateResponse(T,I,K,E);trajectoryHistory.push({scenario:name,response:projectedResponse,category:event.category||'Uncategorized'});drawTrajectory();updateScenarioStatistics();let interpretation='Balanced. Some reflective capacity remains available.';if(projectedResponse<20)interpretation='Likely Reactive. Emotional load exceeds available response space.';else if(projectedResponse>=50)interpretation='Responsive. Awareness supports intentional action.';$('scenarioResult').textContent=`${name}: Projected capacity ${projectedResponse}. ${interpretation}`}
     function clearTrajectory(){trajectoryHistory.length=0;drawTrajectory();updateScenarioStatistics();$('scenarioResult').textContent='No scenario executed.'}
-    function updateScenarioCategory(){const name=$('scenario').value,event=scenarios[name]||customScenarios[name];$('scenarioCategoryTag').textContent='Category: '+(event&&event.category?event.category:'—')}
+    function updateScenarioCategory(){const name=$('scenario').value,event=scenarios[name]||customScenarios[name];$('scenarioCategoryTag').textContent='Category: '+(event&&event.category?event.category:'Uncategorized')}
     function populateScenarioList(){const select=$('scenario'),previous=select.value;select.replaceChildren();Object.keys(scenarios).forEach(name=>{const option=document.createElement('option');option.value=name;option.textContent=name;select.appendChild(option)});Object.keys(customScenarios).forEach(name=>{const option=document.createElement('option');option.value=name;option.textContent='★ '+name;select.appendChild(option)});if([...select.options].some(option=>option.value===previous))select.value=previous;updateScenarioCategory()}
     function updateScenarioPreview(){const labels={timeEffect:'timeEffectValue',identityEffect:'identityEffectValue',knowledgeEffect:'knowledgeEffectValue',emotionEffect:'emotionEffectValue'};Object.entries(labels).forEach(([id,labelId])=>{$(labelId).textContent=$(id).value});const name=$('customName').value.trim();if(!name)return;const T=clamp(+t.value + +$('timeEffect').value),I=clamp(+i.value + +$('identityEffect').value),K=clamp(+k.value + +$('knowledgeEffect').value),E=Math.max(1,Math.min(100,+e.value + +$('emotionEffect').value));$('scenarioResult').textContent=`Draft preview — ${name}: projected capacity ${calculateResponse(T,I,K,E)}.`}
     function saveCustomScenario(){const name=$('customName').value.trim();if(!name){alert('Enter a scenario name.');return}customScenarios[name]={time:+$('timeEffect').value,identity:+$('identityEffect').value,knowledge:+$('knowledgeEffect').value,emotion:+$('emotionEffect').value,category:$('scenarioCategory').value};localStorage.setItem('customScenarios',JSON.stringify(customScenarios));populateScenarioList();$('scenario').value=name;updateScenarioCategory();$('customName').value=''}
