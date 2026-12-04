@@ -785,6 +785,72 @@ update();
 </body>
 </html>
 <div class="card">
+<div class="card">
+
+<h2>Custom Scenario Designer</h2>
+
+<input
+id="customName"
+type="text"
+placeholder="Scenario Name">
+
+<label>
+Time Effect
+<span id="timeEffectValue">0</span>
+</label>
+<input
+id="timeEffect"
+type="range"
+min="-50"
+max="50"
+value="0">
+
+<label>
+Identity Effect
+<span id="identityEffectValue">0</span>
+</label>
+<input
+id="identityEffect"
+type="range"
+min="-50"
+max="50"
+value="0">
+
+<label>
+Knowledge Effect
+<span id="knowledgeEffectValue">0</span>
+</label>
+<input
+id="knowledgeEffect"
+type="range"
+min="-50"
+max="50"
+value="0">
+
+<label>
+Emotion Effect
+<span id="emotionEffectValue">0</span>
+</label>
+<input
+id="emotionEffect"
+type="range"
+min="-50"
+max="50"
+value="0">
+
+<div class="actions">
+
+<button onclick="saveCustomScenario()">
+Create Scenario
+</button>
+
+<button onclick="resetCustomScenario()">
+Reset
+</button>
+
+</div>
+
+</div>
 
 <h2>Scenario Simulator</h2>
 
@@ -1186,4 +1252,70 @@ document.getElementById(
 "No scenario executed.";
 
 }
- 
+ let customScenarios =
+JSON.parse(
+localStorage.getItem(
+"customScenarios"
+) || "{}"
+);
+function saveCustomScenario(){
+
+const name =
+document.getElementById(
+"customName"
+).value.trim();
+
+if(!name){
+alert(
+"Enter a scenario name."
+);
+return;
+}
+
+customScenarios[name] = {
+
+time:
+Number(
+document.getElementById(
+"timeEffect"
+).value
+),
+
+identity:
+Number(
+document.getElementById(
+"identityEffect"
+).value
+),
+
+knowledge:
+Number(
+document.getElementById(
+"knowledgeEffect"
+).value
+),
+
+emotion:
+Number(
+document.getElementById(
+"emotionEffect"
+).value
+)
+
+};
+
+localStorage.setItem(
+"customScenarios",
+JSON.stringify(
+customScenarios
+)
+);
+
+populateScenarioList();
+
+document.getElementById(
+"customName"
+).value = "";
+
+}
+
