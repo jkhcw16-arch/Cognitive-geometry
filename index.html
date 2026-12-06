@@ -3,7 +3,35 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="CogGeo">
 <meta name="theme-color" content="#2563eb">
-:root{color-scheme:light;--bg:#f4f6f9;--card:#fff;--text:#1f2937;--muted:#64748b;--border:#d1d5db;--accent:#2563eb;--soft:#eff6ff}body.dark{color-scheme:dark;--bg:#111827;--card:#1f2937;--text:#f9fafb;--muted:#cbd5e1;--border:#475569;--soft:#172554}*{box-sizing:border-box}body{margin:0;padding:20px;font:15px/1.5 system-ui,Arial,sans-serif;background:var(--bg);color:var(--text)}.container{max-width:1280px;margin:auto}header,.actions {. header{
+:root{color-scheme:light;--bg:#f4f6f9;--card:#fff;--text:#1f2937;--muted:#64748b;--border:#d1d5db;--accent:#2563eb;--soft:#eff6ff}body.dark{color-scheme:dark;--bg:#111827;--card:#1f2937;--text:#f9fafb;--muted:#cbd5e1;--border:#475569;--soft:#172554}*{box-sizing:border-box}. <nav class="mobile-nav">
+
+<button onclick="scrollToSection(0)">
+🏠
+Home
+</button>
+
+<button onclick="scrollToSection(2)">
+🔍
+Search
+</button>
+
+<button onclick="scrollToSection(4)">
+✏️
+Editor
+</button>
+
+<button onclick="scrollToSection(5)">
+📈
+Track
+</button>
+
+<button onclick="window.scrollTo(0,0)">
+⬆️
+Top
+</button>
+
+</nav>
+body{margin:0;padding:20px;font:15px/1.5 system-ui,Arial,sans-serif;background:var(--bg);color:var(--text)}.container{max-width:1280px;margin:auto}header,.actions {. header{
 position:sticky;
 top:0;
 z-index:1000;
