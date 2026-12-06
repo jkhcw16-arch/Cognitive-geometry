@@ -68,7 +68,12 @@ align-items:center;
 gap:2px;
 
 }
-body{margin:0;padding:20px;font:15px/1.5 system-ui,Arial,sans-serif;background:var(--bg);color:var(--text)}.container{max-width:1280px;margin:auto}header,.actions {. header{
+body{padding-bottom:
+calc(
+90px +
+env(safe-area-inset-bottom)
+);
+margin:0;padding:20px;font:15px/1.5 system-ui,Arial,sans-serif;background:var(--bg);color:var(--text)}.container{max-width:1280px;margin:auto}header,.actions {. header{
 position:sticky;
 top:0;
 z-index:1000;
