@@ -89,7 +89,19 @@ Current Response Profile
 
 <div class="metric"
 id="mobileProfileScore">
---
+--const s = score(v);
+
+$('mobileProfileScore')
+.textContent = s;
+
+$('mobileProfileState')
+.textContent =
+s<20
+? 'Reactive'
+: s>50
+? 'Responsive'
+: 'Balanced';
+
 </div>
 
 <div
