@@ -8,4 +8,4 @@ The identity scope defined as others considered - self-focus.
 A value gradient that creates every decisions directional vector on a coordinate plane, up is positive value, down negative value and left self- benefit, high risk harm to others, right benefits all, less risk to self and others.
 
 The dynamic operation uses the event to model a living graph that we can adjust sliders between 0 - 100 for temporal awareness representing present focus to long term thinking, identity awareness calm to reactive, knowledge breadth narrow to broad, and the system calculates response capacity with the temporal awareness x identity awareness x knowledge breadth / emotion to render a shape
-the core equation where R = response capacity, T = temporal awareness, I = identity awareness, K = knowledge breadth, and E =2.718 emotional dominance. 
+the core equation where R = response capacity, T = temporal awareness, I = identity awareness, K = knowledge breadth, and E = emotional dominance. 
