@@ -30,7 +30,44 @@ Track
 Top
 </button>
 
-</nav>
+</nav> .mobile-nav{
+
+position:fixed;
+
+left:0;
+right:0;
+bottom:0;
+
+height:72px;
+
+display:flex;
+
+justify-content:space-around;
+align-items:center;
+
+background:var(--card);
+
+border-top:1px solid var(--border);
+
+padding-bottom:env(safe-area-inset-bottom);
+
+z-index:1000;
+}
+
+.mobile-nav button{
+
+background:none;
+color:var(--text);
+
+font-size:12px;
+padding:0;
+
+display:flex;
+flex-direction:column;
+align-items:center;
+gap:2px;
+
+}
 body{margin:0;padding:20px;font:15px/1.5 system-ui,Arial,sans-serif;background:var(--bg);color:var(--text)}.container{max-width:1280px;margin:auto}header,.actions {. header{
 position:sticky;
 top:0;
