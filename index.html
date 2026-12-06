@@ -122,5 +122,22 @@ function download(name,data){const url=URL.createObjectURL(new Blob([JSON.string
 $('importLibraryFile').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text()),records=d.records||d.scenarios||d;if(!records||Array.isArray(records)||typeof records!=='object')throw Error();let count=0;for(const [n,s] of Object.entries(records)){if(!n.trim()||!s||typeof s!=='object'||builtins[n])continue;custom[n]={...s,keywords:Array.isArray(s.keywords)?s.keywords:String(s.keywords||'').split(',').map(x=>x.trim()).filter(Boolean)};count++}if(!save('eventPatternLibrary',custom))throw Error();renderSearch();setStatus(`Imported ${count} event patterns.`)}catch{alert('Could not import a valid event library JSON file.')}e.target.value=''};
 function speak(text){if(!('speechSynthesis'in window))return $('speechStatus').textContent='Speech synthesis unavailable.';if(!text?.trim())return $('speechStatus').textContent='Enter or select text first.';speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.onstart=()=>$('speechStatus').textContent='Narration playing.';u.onend=()=>$('speechStatus').textContent='Narration finished.';speechSynthesis.speak(u)}
 init();$('themeButton').onclick=()=>document.body.classList.toggle('dark');$('patternSearch').oninput=renderSearch;$('categoryFilter').onchange=renderSearch;$('objectiveFilter').onchange=renderSearch;$('sortFilter').onchange=renderSearch;$('impactFilter').onchange=renderSearch;$('referenceEvent').onchange=renderSearch;$('createEventButton').onclick=createEvent;$('saveEventButton').onclick=updateEvent;$('deleteEventButton').onclick=deleteEvent;$('clearEditorButton').onclick=clearEditor;$('applyEventButton').onclick=previewEditor;$('recordRunButton').onclick=()=>record(false);$('recordSelectedButton').onclick=()=>record(true);$('clearHistoryButton').onclick=()=>{runs=[];save('eventPatternRuns',runs);renderRuns();$('runResult').textContent='Trajectory history cleared.'};$('exportLibraryButton').onclick=exportLibrary;$('importLibraryButton').onclick=()=>$('importLibraryFile').click();$('exportHistoryButton').onclick=exportHistory;$('narrateEventButton').onclick=()=>speak((activeEvent()||{}).description||'');$('speakInputButton').onclick=()=>speak($('userText').value);$('stopSpeechButton').onclick=()=>{if('speechSynthesis'in window)speechSynthesis.cancel();$('speechStatus').textContent='Narration stopped.'};$('eventName').oninput=renderRelated;$('eventDescription').oninput=renderRelated;
-renderSearch();refresh();renderRuns();
+renderSearch();refresh();renderRuns();function scrollToSection(index){
+
+const sections =
+document.querySelectorAll(
+'.card'
+);
+
+if(sections[index]){
+
+sections[index].scrollIntoView({
+
+behavior:'smooth'
+
+});
+
+}
+
+}
 </script></body></html>
