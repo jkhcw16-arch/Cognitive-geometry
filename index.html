@@ -64,7 +64,17 @@
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const categories=['Social','Stress','Trauma','Growth','Opportunity','Learning','Health','Other'];
+const categories = [
+  'Social',
+  'Stress',
+  'Trauma',
+  'Growth',
+  'Opportunity',
+  'Learning',
+  'Health',
+  'Development',
+  'Other'
+];
 const dims=[['time','Temporal awareness'],['identity','Identity stability'],['knowledge','Knowledge breadth'],['emotion','Emotional load']];
 let selected='', custom=JSON.parse(localStorage.getItem('eventPatternLibrary')||'{}'), runs=JSON.parse(localStorage.getItem('eventPatternRuns')||'[]');
 if(!custom||Array.isArray(custom)||typeof custom!== 'object')custom={}; if(!Array.isArray(runs))runs=[];
