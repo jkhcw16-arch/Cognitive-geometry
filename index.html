@@ -588,6 +588,15 @@ function dimensionValues(){return dims.map(([id])=>+$(id).value)}
 function score(v){return Math.round(v[0]*v[1]*v[2]/(100*Math.max(1,v[3])))}
 function all(){return [...Object.entries(builtins).map(([name,s])=>({name,...s,builtin:true})),...Object.entries(custom).map(([name,s])=>({name,...s,builtin:false}))]}
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39'}[c]))}
+function normalizeName(name){
+
+    return String(name)
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g,' ');
+
+}
+
 function init(){
  $('dimensionInputs').innerHTML=dims.map(([id,label])=>`<label for="${id}">${label}: <output id="${id}Out">50</output></label><input id="${id}" type="range" min="${id==='emotion'?1:0}" max="100" value="50">`).join('');
  $('effectInputs').innerHTML=dims.map(([id,label])=>`<label for="effect_${id}">${label} effect: <output id="effect_${id}Out">0</output></label><input id="effect_${id}" type="range" min="-50" max="50" value="0">`).join('');
