@@ -69,16 +69,288 @@ const dims=[['time','Temporal awareness'],['identity','Identity stability'],['kn
 let selected='', custom=JSON.parse(localStorage.getItem('eventPatternLibrary')||'{}'), runs=JSON.parse(localStorage.getItem('eventPatternRuns')||'[]');
 if(!custom||Array.isArray(custom)||typeof custom!== 'object')custom={}; if(!Array.isArray(runs))runs=[];
 const builtins={
-Criticism:{description:'Feedback or evaluation; source, delivery, context, and support shape the event.',category:'Social',time:-10,identity:-5,knowledge:2,emotion:20,keywords:['criticism','feedback','failure','recognition','performance'],impact:4,growth:3,learning:4,disruption:4,source:'Built-in example',confidence:'unassessed',context:'',action:''},
-'Trust rupture':{description:'A reported breach of trust in a relationship or institution.',category:'Trauma',time:-15,identity:-20,knowledge:5,emotion:35,keywords:['trust','betrayal','relationship','conflict','abuse'],impact:5,growth:2,learning:3,disruption:5,source:'Built-in example',confidence:'unassessed',context:'',action:''},
-Loss:{description:'A significant loss or disruption; effects and supports vary by context.',category:'Trauma',time:-8,identity:-10,knowledge:10,emotion:25,keywords:['loss','grief','change','support','trauma'],impact:4,growth:2,learning:4,disruption:4,source:'Built-in example',confidence:'unassessed',context:'',action:''},
-Opportunity:{description:'A new opening that may provide access to growth, learning, or participation.',category:'Opportunity',time:20,identity:5,knowledge:15,emotion:5,keywords:['opportunity','growth','choice','future','learning'],impact:2,growth:5,learning:4,disruption:1,source:'Built-in example',confidence:'unassessed',context:'',action:''},
-Cooperation:{description:'A collaborative event involving shared work, communication, and coordination.',category:'Social',time:10,identity:20,knowledge:10,emotion:-10,keywords:['cooperation','trust','teamwork','communication','support'],impact:3,growth:4,learning:4,disruption:2,source:'Built-in example',confidence:'unassessed',context:'',action:''},
-Recognition:{description:'An event of acknowledgment or recognition.',category:'Social',time:10,identity:15,knowledge:5,emotion:-5,keywords:['recognition','success','feedback','belonging'],impact:2,growth:4,learning:3,disruption:1,source:'Built-in example',confidence:'unassessed',context:'',action:''},
-Conflict:{description:'A disagreement or competing needs.',category:'Stress',time:-10,identity:-10,knowledge:5,emotion:30,keywords:['conflict','disagreement','trust','boundaries','communication'],impact:5,growth:2,learning:4,disruption:4,source:'Built-in example',confidence:'unassessed',context:'',action:''},
-'Unexpected mentor':{description:'An event involving support, perspective, or knowledge from a mentor or trusted person.',category:'Growth',time:15,identity:20,knowledge:30,emotion:-10,keywords:['mentor','growth','support','learning','opportunity'],impact:2,growth:5,learning:5,disruption:1,source:'Built-in example',confidence:'unassessed',context:'',action:''},
-'Learning through failure':{description:'An unsuccessful attempt followed by reflection, feedback, or learning.',category:'Learning',time:15,identity:0,knowledge:25,emotion:10,keywords:['failure','learning','feedback','practice','growth'],impact:3,growth:4,learning:5,disruption:2,source:'Built-in example',confidence:'unassessed',context:'',action:''},
-'War displacement':{description:'Displacement or conflict-related disruption. Experiences vary.',category:'Trauma',time:-25,identity:-15,knowledge:10,emotion:40,keywords:['war','displacement','trauma','safety','loss','support'],impact:5,growth:2,learning:4,disruption:5,source:'Built-in example',confidence:'unassessed',context:'',action:''}
+const builtins = {
+
+Criticism:{
+  description:'Feedback or evaluation; source, delivery, context, and support shape the event.',
+  category:'Social',
+  time:-10,
+  identity:-5,
+  knowledge:2,
+  emotion:20,
+  ...meta(
+    ['criticism','feedback','failure','recognition','performance','social stress'],
+    4,3,4,4,
+    'evaluation'
+  )
+},
+
+'Trust rupture':{
+  description:'A reported breach of trust in a relationship or institution; record the specific event and evidence.',
+  category:'Trauma',
+  time:-15,
+  identity:-20,
+  knowledge:5,
+  emotion:35,
+  ...meta(
+    ['trust','betrayal','relationship','conflict','abuse','trauma'],
+    5,2,3,5,
+    'trust-rupture'
+  )
+},
+
+Loss:{
+  description:'A significant loss or disruption; effects and supports vary by context.',
+  category:'Trauma',
+  time:-8,
+  identity:-10,
+  knowledge:10,
+  emotion:25,
+  ...meta(
+    ['loss','grief','change','support','trauma','disruption'],
+    4,2,4,4,
+    'loss'
+  )
+},
+
+Opportunity:{
+  description:'A new opening that may provide access to growth, learning, or participation.',
+  category:'Opportunity',
+  time:20,
+  identity:5,
+  knowledge:15,
+  emotion:5,
+  ...meta(
+    ['opportunity','growth','choice','future','learning','access'],
+    2,5,4,1,
+    'opportunity'
+  )
+},
+
+Cooperation:{
+  description:'A collaborative event involving shared work, communication, and coordination.',
+  category:'Social',
+  time:10,
+  identity:20,
+  knowledge:10,
+  emotion:-10,
+  ...meta(
+    ['cooperation','trust','teamwork','communication','support'],
+    3,4,4,2,
+    'collaboration'
+  )
+},
+
+Recognition:{
+  description:'An event of acknowledgment or recognition; record context without treating it as human worth.',
+  category:'Social',
+  time:10,
+  identity:15,
+  knowledge:5,
+  emotion:-5,
+  ...meta(
+    ['recognition','success','feedback','belonging','motivation'],
+    2,4,3,1,
+    'recognition'
+  )
+},
+
+Conflict:{
+  description:'A disagreement or competing needs; record observable context, impacts, and subsequent events.',
+  category:'Stress',
+  time:-10,
+  identity:-10,
+  knowledge:5,
+  emotion:30,
+  ...meta(
+    ['conflict','disagreement','trust','boundaries','communication','social stress'],
+    5,2,4,4,
+    'conflict'
+  )
+},
+
+'Unexpected mentor':{
+  description:'An event involving support, perspective, or knowledge from a mentor or trusted person.',
+  category:'Growth',
+  time:15,
+  identity:20,
+  knowledge:30,
+  emotion:-10,
+  ...meta(
+    ['mentor','growth','support','learning','opportunity','trust'],
+    2,5,5,1,
+    'mentorship'
+  )
+},
+
+'Learning through failure':{
+  description:'An unsuccessful attempt followed by reflection, feedback, or a new learning opportunity.',
+  category:'Learning',
+  time:15,
+  identity:0,
+  knowledge:25,
+  emotion:10,
+  ...meta(
+    ['failure','learning','feedback','practice','growth','recovery'],
+    3,4,5,2,
+    'learning-recovery'
+  )
+},
+
+'Public humiliation':{
+  description:'A socially visible negative evaluation or embarrassment event.',
+  category:'Social',
+  time:-20,
+  identity:-15,
+  knowledge:5,
+  emotion:35,
+  ...meta(
+    ['humiliation','social','embarrassment','shame','reputation'],
+    5,2,3,5,
+    'social-humiliation'
+  )
+},
+
+'Unexpected success':{
+  description:'A positive outcome exceeding expectations.',
+  category:'Growth',
+  time:20,
+  identity:15,
+  knowledge:10,
+  emotion:-10,
+  ...meta(
+    ['success','achievement','recognition','growth'],
+    2,5,3,1,
+    'success'
+  )
+},
+
+'Medical diagnosis':{
+  description:'Receiving significant health-related information.',
+  category:'Health',
+  time:-5,
+  identity:-5,
+  knowledge:20,
+  emotion:30,
+  ...meta(
+    ['health','diagnosis','medical','uncertainty'],
+    4,3,5,4,
+    'health-event'
+  )
+},
+
+'Natural disaster':{
+  description:'Exposure to a major environmental disruption.',
+  category:'Trauma',
+  time:-20,
+  identity:-10,
+  knowledge:5,
+  emotion:40,
+  ...meta(
+    ['disaster','safety','loss','recovery','emergency'],
+    5,2,3,5,
+    'disaster'
+  )
+},
+
+'Career advancement':{
+  description:'Promotion or major professional achievement.',
+  category:'Opportunity',
+  time:25,
+  identity:15,
+  knowledge:20,
+  emotion:-5,
+  ...meta(
+    ['career','promotion','achievement','growth','leadership'],
+    2,5,4,1,
+    'career-growth'
+  )
+},
+
+'Peer rejection':{
+  description:'Social exclusion or rejection by a peer group.',
+  category:'Social',
+  time:-15,
+  identity:-25,
+  knowledge:5,
+  emotion:35,
+  ...meta(
+    ['rejection','belonging','peer','bullying','social'],
+    5,2,3,5,
+    'peer-rejection'
+  )
+},
+
+Relocation:{
+  description:'Moving to a new location and adapting to environmental change.',
+  category:'Stress',
+  time:10,
+  identity:-5,
+  knowledge:15,
+  emotion:15,
+  ...meta(
+    ['move','relocation','transition','adaptation'],
+    3,4,4,3,
+    'life-transition'
+  )
+},
+
+'New friendship':{
+  description:'Development of a meaningful social connection.',
+  category:'Social',
+  time:10,
+  identity:15,
+  knowledge:5,
+  emotion:-10,
+  ...meta(
+    ['friendship','support','belonging','trust'],
+    2,4,3,1,
+    'social-bond'
+  )
+},
+
+'Academic failure':{
+  description:'Failure to achieve an educational objective.',
+  category:'Learning',
+  time:-10,
+  identity:-10,
+  knowledge:20,
+  emotion:20,
+  ...meta(
+    ['failure','education','feedback','learning'],
+    4,4,5,3,
+    'academic-setback'
+  )
+},
+
+'Creative breakthrough':{
+  description:'Discovery of a novel solution or insight.',
+  category:'Growth',
+  time:20,
+  identity:10,
+  knowledge:35,
+  emotion:-5,
+  ...meta(
+    ['creativity','innovation','solution','discovery'],
+    2,5,5,1,
+    'creative-breakthrough'
+  )
+},
+
+'War displacement':{
+  description:'Displacement or conflict-related disruption. Experiences vary; record context and support carefully.',
+  category:'Trauma',
+  time:-25,
+  identity:-15,
+  knowledge:10,
+  emotion:40,
+  ...meta(
+    ['war','displacement','trauma','safety','loss','support'],
+    5,2,4,5,
+    'conflict-displacement'
+  )
+}
+
 };
 function clamp(n,min=0,max=100){return Math.max(min,Math.min(max,n))}
 function dimensionValues(){return dims.map(([id])=>+$(id).value)}
