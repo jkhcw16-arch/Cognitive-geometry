@@ -80,7 +80,6 @@ let selected='', custom=JSON.parse(localStorage.getItem('eventPatternLibrary')||
 if(!custom||Array.isArray(custom)||typeof custom!== 'object')custom={}; if(!Array.isArray(runs))runs=[];
 const builtins={
 const builtins = {
-
 Criticism:{
   description:'Feedback or evaluation; source, delivery, context, and support shape the event.',
   category:'Social',
@@ -555,7 +554,34 @@ Entrepreneurship:{
     'conflict-displacement'
   )
 }
+function validateBuiltins(){
 
+    const names =
+    Object.keys(builtins);
+
+    const duplicates =
+    names.filter(
+        (name,index)=>
+        names.indexOf(name)
+        !== index
+    );
+
+    if(duplicates.length){
+
+        console.error(
+            "Duplicate built-in events:",
+            duplicates
+        );
+
+        alert(
+            "Duplicate built-in event names detected:\n\n" +
+            duplicates.join("\n")
+        );
+
+    }
+
+}
+validateBuiltins();
 };
 function clamp(n,min=0,max=100){return Math.max(min,Math.min(max,n))}
 function dimensionValues(){return dims.map(([id])=>+$(id).value)}
