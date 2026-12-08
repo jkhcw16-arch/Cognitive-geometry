@@ -163,3 +163,8 @@ The ordinal map expands when novel positions are created.
 \Omega_{t+1}
 =
 \Omega_t
+See also:
+
+- ordinal-map-axioms.md
+- prime-value-axioms.md
+- cognitive-geometry-framework.md
