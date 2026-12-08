@@ -73,3 +73,8 @@ P12:{
 }
 
 };
+See also:
+
+- ordinal-map-axioms.md
+- prime-value-axioms.md
+- cognitive-geometry-framework.md
