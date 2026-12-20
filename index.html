@@ -76,9 +76,7 @@ const categories = [
   'Other'
 ];
 const dims=[['time','Temporal awareness'],['identity','Identity stability'],['knowledge','Knowledge breadth'],['emotion','Emotional load']];
-let selected='', custom=JSON.parse(localStorage.getItem('eventPatternLibrary')||'{}'), runs=JSON.parse(localStorage.getItem('eventPatternRuns')||'[]');
-if(!custom||Array.isArray(custom)||typeof custom!== 'object')custom={}; if(!Array.isArray(runs))runs=[];
-const builtins={
+const meta=(keywords,impact,growth,learning,disruption,pattern)=>({keywords,impact,growth,learning,disruption,pattern,source:'Built-in example',confidence:'unassessed',recordDate:'',context:'',action:''});
 const builtins = {
 Criticism:{
   description:'Feedback or evaluation; source, delivery, context, and support shape the event.',
@@ -539,7 +537,7 @@ Entrepreneurship:{
     3,4,4,3,
     'public-speaking'
   )
-}
+},
 
 'War displacement':{
   description:'Displacement or conflict-related disruption. Experiences vary; record context and support carefully.',
@@ -554,225 +552,419 @@ Entrepreneurship:{
     'conflict-displacement'
   )
 }
-/* =========================
-   VALIDATION UTILITIES
-   ========================= */
+};
 
-function normalizeName(name){
-
-    return String(name ?? '')
-        .trim()
-        .toLowerCase()
-        .replace(/\s+/g,' ');
-
+// Validation and persistence boundaries. Treat imported and persisted JSON as untrusted.
+const LIBRARY_KEY='eventPatternLibrary', RUNS_KEY='eventPatternRuns';
+const MAX_BYTES=2*1024*1024, MAX_EVENTS=1000, MAX_RUNS=300;
+const ratingKeys=['impact','growth','learning','disruption'];
+const effectKeys=dims.map(([id])=>id);
+const textFields=['source','context','action','pattern','author'];
+const eventFields=new Set(['description','category','keywords','recordDate','confidence','created','modified',...textFields,...ratingKeys,...effectKeys]);
+const confidenceValues=['unassessed','low','medium','high'];
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const isRecord=o=>o!==null&&typeof o==='object'&&!Array.isArray(o);
+const dictionary=()=>Object.create(null);
+const boundedNumber=(n,min,max)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max;
+const boundedText=(s,max)=>typeof s==='string'&&s.length<=max;
+const jsonBytes=s=>new TextEncoder().encode(s).length;
+const normalizeName=name=>String(name??'').trim().toLowerCase().replace(/\s+/g,' ');
+const reservedName=name=>['__proto__','prototype','constructor'].includes(normalizeName(name))||
+ Object.getOwnPropertyNames(Object.prototype).some(k=>normalizeName(k)===normalizeName(name));
+function validName(name){
+ return boundedText(name,200)&&!!name.trim()&&!/[\u0000-\u001f\u007f]/.test(name)&&!reservedName(name);
 }
-
-function validateEvent(event){
-
-    const required = [
-
-        'description',
-        'category',
-
-        'time',
-        'identity',
-        'knowledge',
-        'emotion'
-
-    ];
-
-    return required.every(
-        key =>
-        event[key] !== undefined
-    );
-
+function fail(message){throw new Error(message)}
+function validDate(s){
+ if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s)||s.startsWith('0000'))return false;
+ const t=Date.parse(s+'T00:00:00.000Z');
+ return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===s;
 }
-
-function validateEffects(event){
-
-    const values = [
-
-        event.time,
-        event.identity,
-        event.knowledge,
-        event.emotion
-
-    ];
-
-    return values.every(value =>
-
-        typeof value === 'number'
-        && Number.isFinite(value)
-        && value >= -50
-        && value <= 50
-
-    );
-
+function validTimestamp(s){
+ if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(s)||!validDate(s.slice(0,10)))return false;
+ return Number.isFinite(Date.parse(s));
 }
-
+function validateEffects(event){return isRecord(event)&&effectKeys.every(k=>own(event,k)&&boundedNumber(event[k],-50,50))}
+function normalizeEvent(event){
+ if(!isRecord(event))fail('Event must be a JSON object.');
+ for(const k of Object.keys(event))if(!eventFields.has(k))fail('Unsupported event field: '+k);
+ if(!own(event,'description')||!boundedText(event.description,5000))fail('Description must be text (up to 5000 characters).');
+ if(!own(event,'category')||!categories.includes(event.category))fail('Unknown event category.');
+ if(!validateEffects(event))fail('All four effects must be finite numbers in [-50, 50].');
+ for(const k of ratingKeys)if(!own(event,k)||!Number.isInteger(event[k])||!boundedNumber(event[k],1,5))fail(k+' must be an integer from 1 to 5.');
+ const result={description:event.description,category:event.category};
+ let keywords=own(event,'keywords')?event.keywords:[];
+ // Retain compatibility with comma-separated legacy keywords; never coerce objects/numbers.
+ if(typeof keywords==='string')keywords=keywords.split(',').map(k=>k.trim()).filter(Boolean);
+ if(!Array.isArray(keywords)||keywords.length>100||!keywords.every(k=>boundedText(k,200)))fail('Keywords must be a list of at most 100 short strings.');
+ result.keywords=keywords.map(k=>k.trim()).filter(Boolean);
+ for(const k of [...effectKeys,...ratingKeys])result[k]=event[k];
+ for(const k of textFields){
+  if(own(event,k)&&!boundedText(event[k],5000))fail(k+' must be text (up to 5000 characters).');
+  if(own(event,k))result[k]=event[k];
+ }
+ if(own(event,'recordDate')&&event.recordDate!==''&&!validDate(event.recordDate))fail('Invalid event date.');
+ result.recordDate=event.recordDate??'';
+ if(own(event,'confidence')&&!confidenceValues.includes(event.confidence))fail('Invalid evidence confidence.');
+ result.confidence=event.confidence??'unassessed';
+ for(const k of ['created','modified']){
+  if(own(event,k)&&!validTimestamp(event[k]))fail('Invalid '+k+' timestamp.');
+  if(own(event,k))result[k]=event[k];
+ }
+ return result;
+}
+function validateEvent(event){try{normalizeEvent(event);return true}catch{return false}}
+function validateLibrary(records,existing=dictionary()){
+ if(!isRecord(records))fail('Library records must be an object keyed by event name.');
+ if(Object.keys(records).length+Object.keys(existing).length>MAX_EVENTS)fail('Library exceeds '+MAX_EVENTS+' custom events.');
+ const seen=new Set([...Object.keys(builtins),...Object.keys(existing)].map(normalizeName)), result=dictionary();
+ for(const [raw,event] of Object.entries(records)){
+  const name=raw.trim();
+  if(!validName(raw))fail('Invalid or reserved event name: '+raw.slice(0,200));
+  const normalized=normalizeName(name);
+  if(seen.has(normalized))fail('Duplicate or reserved event name: '+name);
+  try{result[name]=normalizeEvent(event)}catch(error){fail(name+': '+error.message)}
+  seen.add(normalized);
+ }
+ return result;
+}
 function validateBuiltins(){
-
-    const keys =
-    Object.keys(
-        builtins
-    );
-
-    const duplicates = [];
-
-    keys.forEach(
-        (key,index)=>{
-
-        const normalized =
-        normalizeName(key);
-
-        const firstMatch =
-        keys.findIndex(
-            item =>
-            normalizeName(item)
-            === normalized
-        );
-
-        if(firstMatch !== index){
-
-            duplicates.push(key);
-
-        }
-
-    });
-
-    if(duplicates.length){
-
-        console.error(
-            'Duplicate built-in events:',
-            duplicates
-        );
-
-        alert(
-            'Duplicate built-in event names detected:\n\n'
-            +
-            duplicates.join('\n')
-        );
-
-    }
-
-    const invalid = [];
-
-    Object.entries(
-        builtins
-    ).forEach(
-        ([name,event])=>{
-
-        if(
-            !validateEvent(event)
-        ){
-
-            invalid.push(
-                `${name} (missing fields)`
-            );
-
-        }
-
-        if(
-            !validateEffects(event)
-        ){
-
-            invalid.push(
-                `${name} (invalid effects)`
-            );
-
-        }
-
-    });
-
-    if(invalid.length){
-
-        console.error(
-            'Invalid built-in events:',
-            invalid
-        );
-
-        alert(
-            'Invalid built-in events detected:\n\n'
-            +
-            invalid.join('\n')
-        );
-
-    }
-
+ const seen=new Set();
+ for(const [name,event] of Object.entries(builtins)){
+  if(!validName(name)||seen.has(normalizeName(name))||!validateEvent(event))fail('Invalid built-in event: '+name);
+  seen.add(normalizeName(name));
+ }
 }
-
-function eventExists(name){
-
-    const normalized =
-    normalizeName(name);
-
-    return all().some(
-
-        scenario =>
-
-        normalizeName(
-            scenario.name
-        )
-
-        === normalized
-
-    );
-
+// JSON.parse silently keeps the last exact duplicate key. Check decoded keys at every
+// object depth after syntax parsing, including escaped spellings (e.g. "\\u0061").
+function parseStrictJSON(raw){
+ if(typeof raw!=='string'||jsonBytes(raw)>MAX_BYTES)fail('JSON file exceeds 2 MiB.');
+ const parsed=JSON.parse(raw);
+ const stack=[];
+ const tokens=/"(?:\\.|[^"\\])*"|[{}\[\]:]/gs;
+ let match;
+ while((match=tokens.exec(raw))){
+  const token=match[0];
+  if(token==='{'||token==='['){
+   stack.push(token==='{'?new Set():null);
+   if(stack.length>64)fail('JSON is nested too deeply.');
+  }else if(token==='}'||token===']')stack.pop();
+  else if(token[0]==='"'&&/^\s*:/.test(raw.slice(tokens.lastIndex))){
+   const keys=stack[stack.length-1];
+   if(keys){
+    const key=JSON.parse(token);
+    if(keys.has(key))fail('Duplicate JSON key: '+key.slice(0,200));
+    keys.add(key);
+   }
+  }
+ }
+ return parsed;
 }
-
-function validateLibrary(){
-
-    const problems = [];
-
-    const seen =
-    new Map();
-
-    all().forEach(event=>{
-
-        const normalized =
-
-        normalizeName(
+function unpackLibrary(data){
+ if(!isRecord(data))fail('Expected an event library object.');
+ if(own(data,'schema')&&typeof data.schema==='string'){
+  if(data.schema!=='event-pattern-library-v1'||!own(data,'records')||own(data,'scenarios'))fail('Unsupported or ambiguous library schema.');
+  return envelopeRecords(data,'records');
+ }
+ // Support legacy envelope forms and plain name-keyed dictionaries.
+ const wrapperKeys=['records','scenarios'].filter(k=>own(data,k)&&!(isRecord(data[k])&&typeof data[k].description==='string'&&typeof data[k].category==='string'));
+ if(wrapperKeys.length>1)fail('Ambiguous library envelope.');
+ if(wrapperKeys.length===1)return envelopeRecords(data,wrapperKeys[0]);
+ return data;
+}
+function envelopeRecords(data,key){
+ if(own(data,'schema')&&(data.schema!=='event-pattern-library-v1'||key!=='records'))fail('Unsupported library schema.');
+ const allowed=new Set([key,'schema','version','application','exported','scenarioCount']);
+ for(const field of Object.keys(data))if(!allowed.has(field))fail('Unsupported library envelope field: '+field);
+ for(const field of ['version','application'])if(own(data,field)&&!boundedText(data[field],200))fail('Invalid '+field+' metadata.');
+ if(own(data,'exported')&&!validTimestamp(data.exported))fail('Invalid exported timestamp.');
+ if(own(data,'scenarioCount')&&(!isRecord(data[key])||data.scenarioCount!==Object.keys(data[key]).length))fail('Scenario count does not match the records.');
+ return data[key];
+}
+function prepareImport(raw,existing){
+ return validateLibrary(unpackLibrary(parseStrictJSON(raw)),existing);
+}
+function normalizeRuns(value){
+ if(!Array.isArray(value)||value.length>MAX_RUNS)fail('Invalid trajectory history.');
+ return value.map((r,i)=>{
+  if(!isRecord(r)||!boundedText(r.event,200)||!r.event.trim()||
+   !Array.isArray(r.dimensions)||r.dimensions.length!==4||!r.dimensions.every((v,j)=>boundedNumber(v,j===3?1:0,100))||
+   !Array.isArray(r.effects)||r.effects.length!==4||!r.effects.every(v=>boundedNumber(v,-50,50))||
+   !Number.isInteger(r.score)||r.score!==score(r.dimensions)||
+   !boundedText(r.note,5000)||!validTimestamp(r.at))fail('Invalid trajectory record '+(i+1)+'.');
+  return {event:r.event,score:r.score,dimensions:r.dimensions.slice(),effects:r.effects.slice(),note:r.note,at:r.at};
+ });
+}
+const storageIssues=dictionary(), recoveryRaw=dictionary();
+function restore(key,fallback,validate){
+ let raw;
+ try{
+  raw=localStorage.getItem(key);
+  if(raw===null)return fallback;
+  const value=validate(parseStrictJSON(raw));
+  if(key===LIBRARY_KEY&&jsonBytes(JSON.stringify({schema:'event-pattern-library-v1',records:value}))>MAX_BYTES)fail('Library is too large for a portable export.');
+  return value;
+ }catch(error){
+  storageIssues[key]='Stored data unavailable or invalid: '+error.message+'. Original data was not changed.'+(typeof raw==='string'?' Export for recovery.':'');
+  if(typeof raw==='string')recoveryRaw[key]=raw;
+  return fallback;
+ }
+}
+function persist(key,value){
+ if(own(storageIssues,key))fail(storageIssues[key]);
+ const data=JSON.stringify(value);
+ if(jsonBytes(data)>MAX_BYTES||(key===LIBRARY_KEY&&jsonBytes(JSON.stringify({schema:'event-pattern-library-v1',records:value}))>MAX_BYTES))fail('Data exceeds the 2 MiB storage/export limit.');
+ try{localStorage.setItem(key,data)}catch(error){fail('Could not save to local storage: '+error.message)}
+}
+validateBuiltins();
+let selected='',custom=restore(LIBRARY_KEY,dictionary(),validateLibrary),runs=restore(RUNS_KEY,[],normalizeRuns);
 
 function clamp(n,min=0,max=100){return Math.max(min,Math.min(max,n))}
 function dimensionValues(){return dims.map(([id])=>+$(id).value)}
 function score(v){return Math.round(v[0]*v[1]*v[2]/(100*Math.max(1,v[3])))}
-function all(){return [...Object.entries(builtins).map(([name,s])=>({name,...s,builtin:true})),...Object.entries(custom).map(([name,s])=>({name,...s,builtin:false}))]}
-function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39'}[c]))}
-function normalizeName(name){
-
-    return String(name)
-        .trim()
-        .toLowerCase()
-        .replace(/\s+/g,' ');
-
+function getEvent(name){
+ if(own(custom,name))return {...custom[name],name,builtin:false};
+ if(own(builtins,name))return {...builtins[name],name,builtin:true};
+ return null;
 }
-
+function all(){return [...Object.keys(builtins),...Object.keys(custom)].map(getEvent)}
+function eventExists(name,except=''){return all().some(s=>s.name!==except&&normalizeName(s.name)===normalizeName(name))}
+function setStatus(s){$('editorStatus').textContent=s}
+function element(tag,text,className){
+ const el=document.createElement(tag);
+ if(text!==undefined)el.textContent=String(text);
+ if(className)el.className=className;
+ return el;
+}
+function clickableRow(row,name){
+ row.tabIndex=0;
+ row.onclick=()=>selectEvent(name);
+ row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectEvent(name)}};
+}
 function init(){
  $('dimensionInputs').innerHTML=dims.map(([id,label])=>`<label for="${id}">${label}: <output id="${id}Out">50</output></label><input id="${id}" type="range" min="${id==='emotion'?1:0}" max="100" value="50">`).join('');
  $('effectInputs').innerHTML=dims.map(([id,label])=>`<label for="effect_${id}">${label} effect: <output id="effect_${id}Out">0</output></label><input id="effect_${id}" type="range" min="-50" max="50" value="0">`).join('');
- $('categoryFilter').innerHTML='<option value="">All event types</option>'+categories.map(c=>`<option>${c}</option>`).join(''); $('eventCategory').innerHTML=categories.map(c=>`<option>${c}</option>`).join('');
- dims.forEach(([id])=>$(id).addEventListener('input',refresh)); dims.forEach(([id])=>$('effect_'+id).addEventListener('input',()=>{$('effect_'+id+'Out').value=$('effect_'+id).value;previewEditor()}));
+ $('categoryFilter').innerHTML='<option value="">All event types</option>'+categories.map(c=>`<option>${c}</option>`).join('');
+ $('eventCategory').innerHTML=categories.map(c=>`<option>${c}</option>`).join('');
+ dims.forEach(([id])=>$(id).addEventListener('input',refresh));
+ dims.forEach(([id])=>$('effect_'+id).addEventListener('input',()=>{$('effect_'+id+'Out').value=$('effect_'+id).value;previewEditor()}));
  [['impactValue','impactOut'],['growthValue','growthOut'],['learningValue','learningOut'],['disruptionValue','disruptionOut']].forEach(([a,b])=>$(a).oninput=()=>$(b).value=$(a).value);
 }
-function refresh(){const v=dimensionValues();dims.forEach(([id])=>$(id+'Out').value=$(id).value);const s=score(v);$('score').textContent=s;$('capacityLabel').textContent=s<20?'Lower modeled capacity':s>50?'Higher modeled capacity':'Mixed modeled capacity';$('directions').textContent='Profile directions: '+v.map((n,j)=>`${dims[j][0]} ${n>60?'higher':n<40?'lower':'near midpoint'}`).join(' · ');const c=$('profileChart'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.beginPath();v.forEach((n,j)=>{const a=-Math.PI/2+j*Math.PI/2,x=190+Math.cos(a)*75*n/100,y=110+Math.sin(a)*75*n/100;j?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.fillStyle='rgba(37,99,235,.25)';ctx.fill();ctx.strokeStyle='#2563eb';ctx.stroke();const shape=v.map((n,j)=>{const a=-Math.PI/2+j*Math.PI/2;return `${210+Math.cos(a)*120*n/100},${170+Math.sin(a)*120*n/100}`}).join(' ');$('shape').setAttribute('points',shape)}
-function renderSearch(){const q=$('patternSearch').value.toLowerCase().trim(),cat=$('categoryFilter').value,obj=$('objectiveFilter').value,sort=$('sortFilter').value,imp=$('impactFilter').value;let items=all().filter(s=>(!cat||s.category===cat)&&(!imp||(imp==='high'?s.impact>=4:s.impact<=2))&&(!q||[s.name,s.description,s.category,...(s.keywords||[])].join(' ').toLowerCase().includes(q)));items.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='impact'?b.impact-a.impact:sort==='growth'?b.growth-a.growth:sort==='learning'?b.learning-a.learning:sort==='disruption'?a.disruption-b.disruption:objectiveScore(b,obj)-objectiveScore(a,obj));$('patternResults').replaceChildren();$('searchSummary').textContent=`${items.length} event patterns. Ranking uses event metadata; no person or choice is scored.`;items.forEach(s=>{const row=document.createElement('div');row.className='scenario-row';row.tabIndex=0;row.setAttribute('role','option');row.setAttribute('aria-selected',String(selected===s.name));row.innerHTML=`<strong>${safe(s.name)}</strong> <span class="small">${s.builtin?'Example · ':''}${safe(s.category)} · impact ${s.impact}/5 · growth ${s.growth}/5 · disruption ${s.disruption}/5</span><div class="small">${safe((s.keywords||[]).join(' · '))}</div>`;row.onclick=()=>selectEvent(s.name);row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectEvent(s.name)}};$('patternResults').append(row)})}
-function objectiveScore(s,obj){if(obj==='social-stress')return s.impact*3+(['Social','Stress'].includes(s.category)?2:0);if(obj==='growth')return s.growth*3+(['Growth','Opportunity'].includes(s.category)?2:0);if(obj==='low-disruption')return s.learning*2+(6-s.disruption)*3;return s.learning+s.growth+(6-s.disruption)}
-function eventDataFromEditor(){const d={description:$('eventDescription').value.trim(),category:$('eventCategory').value,keywords:$('eventKeywords').value.split(',').map(x=>x.trim()).filter(Boolean),source:$('eventSource').value.trim(),recordDate:$('eventDate').value,confidence:$('evidenceConfidence').value,context:$('eventContext').value.trim(),action:$('eventAction').value.trim(),impact:+$('impactValue').value,growth:+$('growthValue').value,learning:+$('learningValue').value,disruption:+$('disruptionValue').value};dims.forEach(([id])=>d[id]=+$('effect_'+id).value);return d}
-function activeEvent(){const name=$('eventName').value.trim();if(name)return{name,...(custom[name]||{}),...eventDataFromEditor()};if(selected)return{name:selected,...(custom[selected]||builtins[selected])};return null}
-function selectEvent(name){selected=name;const s=custom[name]||builtins[name];if(!s)return;$('eventDetails').textContent=`${name} · ${s.category}\n${s.description}\nKeywords: ${(s.keywords||[]).join(', ')}\nSource: ${s.source||'not specified'} · confidence: ${s.confidence||'unassessed'}`;loadEditor(name);renderSearch()}
-function loadEditor(name){const s=custom[name]||builtins[name];$('eventName').value=name;$('eventCategory').value=s.category;$('eventDescription').value=s.description||'';$('eventKeywords').value=(s.keywords||[]).join(', ');$('eventSource').value=s.source||'';$('eventDate').value=s.recordDate||'';$('evidenceConfidence').value=s.confidence||'unassessed';$('eventContext').value=s.context||'';$('eventAction').value=s.action||'';[['impactValue','impactOut','impact'],['growthValue','growthOut','growth'],['learningValue','learningOut','learning'],['disruptionValue','disruptionOut','disruption']].forEach(([id,out,key])=>{$(id).value=s[key]||3;$(out).value=$(id).value});dims.forEach(([id])=>{$('effect_'+id).value=s[id]||0;$('effect_'+id+'Out').value=$('effect_'+id).value})}
-function saveCustom(){const name=$('eventName').value.trim();if(!name)return setStatus('Enter an event name.');if(!selected&&builtins[name])return setStatus('That name is reserved.');if(selected&&name!==selected&&all().some(s=>s.name.toLowerCase()===name.toLowerCase()))return setStatus('That event name already exists.');if(selected&&custom[selected]&&name!==selected)delete custom[selected];custom[name]={...eventDataFromEditor(),created:new Date().toISOString(),modified:new Date().toISOString()};selected=name;localStorage.setItem('eventPatternLibrary',JSON.stringify(custom));renderSearch();selectEvent(name);setStatus('Event saved.')}
-function setStatus(s){$('editorStatus').textContent=s}
-function clearEditor(){['eventName','eventDescription','eventKeywords','eventSource','eventDate','eventContext','eventAction','trajectoryNote'].forEach(id=>$(id).value='');dims.forEach(([id])=>{$('effect_'+id).value=0;$('effect_'+id+'Out').value=0});setStatus('Editor cleared.')}
-function previewEditor(){const s=activeEvent();if(!s)return $('eventEffectResult').textContent='Type an event name or select a library event first.';const base=dimensionValues(),v=base.map((n,j)=>clamp(n+(+s[dims[j][0]]||0),j===3?1:0));$('eventEffectResult').textContent=`Preview for “${s.name}”: resulting dimensions ${v.join(' / ')}; illustrative response score ${score(v)}.`}
-function record(useSelected=false){const s=useSelected?(selected?{name:selected,...(custom[selected]||builtins[selected])}:null):activeEvent();if(!s)return $('runResult').textContent='Type an event name or select a library event.';const base=dimensionValues(),out=base.map((v,j)=>clamp(v+(+s[dims[j][0]]||0),j===3?1:0));const row={event:s.name,score:score(out),dimensions:out,effects:dims.map(([id])=>+s[id]||0),note:$('trajectoryNote').value.trim(),at:new Date().toISOString()};runs.push(row);runs=runs.slice(-300);localStorage.setItem('eventPatternRuns',JSON.stringify(runs));$('runResult').textContent=`Recorded “${row.event}”: dimensions ${out.join(' / ')}, illustrative score ${row.score}.`;renderRuns()}
-function renderRuns(){const c=$('trajectoryChart'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);if(runs.length){const a=runs.slice(-40),max=Math.max(100,...a.map(x=>+x.score||0)),l=35,r=c.width-12,t=15,b=c.height-28;ctx.beginPath();a.forEach((p,i)=>{const x=a.length===1?(l+r)/2:l+i*(r-l)/(a.length-1),y=b-(+p.score||0)/max*(b-t);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.strokeStyle='#2563eb';ctx.lineWidth=2;ctx.stroke()}else{ctx.fillStyle='#64748b';ctx.fillText('No recorded trajectories yet.',15,25)}$('historyRecords').innerHTML=runs.length?'<table><thead><tr><th>Date</th><th>Event</th><th>Score</th><th>Effects</th></tr></thead><tbody>'+runs.slice(-25).reverse().map(r=>`<tr><td>${safe(new Date(r.at).toLocaleString())}</td><td>${safe(r.event)}</td><td>${r.score}</td><td>${(r.effects||[]).join(' / ')}</td></tr>`).join('')+'</tbody></table>':'No recorded runs.'}
-function download(name,data){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function refresh(){const v=dimensionValues();dims.forEach(([id])=>$(id+'Out').value=$(id).value);const s=score(v);$('score').textContent=s;$('capacityLabel').textContent=s<20?'Lower modeled capacity':s>50?'Higher modeled capacity':'Mixed modeled capacity';$('directions').textContent='Profile directions: '+v.map((n,j)=>`${dims[j][0]} ${n>60?'higher':n<40?'lower':'near midpoint'}`).join(' · ');const c=$('profileChart'),ctx=c.getContext('2d');if(ctx){ctx.clearRect(0,0,c.width,c.height);ctx.beginPath();v.forEach((n,j)=>{const a=-Math.PI/2+j*Math.PI/2,x=190+Math.cos(a)*75*n/100,y=110+Math.sin(a)*75*n/100;j?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.fillStyle='rgba(37,99,235,.25)';ctx.fill();ctx.strokeStyle='#2563eb';ctx.stroke();}const shape=v.map((n,j)=>{const a=-Math.PI/2+j*Math.PI/2;return `${210+Math.cos(a)*120*n/100},${170+Math.sin(a)*120*n/100}`}).join(' ');$('shape').setAttribute('points',shape)}
+function similarity(a,b){
+ if(!b)return 0;
+ const dist=Math.sqrt(['time','identity','knowledge','emotion'].reduce((n,k)=>n+(+a[k]-(+b[k]))**2,0));
+ return Math.round(100-Math.min(100,dist/2));
+}
+function objectiveScore(s,obj){
+ if(obj==='social-stress')return s.impact*3+(['Social','Stress'].includes(s.category)?2:0);
+ if(obj==='growth')return s.growth*3+(['Growth','Opportunity'].includes(s.category)?2:0);
+ if(obj==='low-disruption')return s.learning*2+(6-s.disruption)*3;
+ if(obj==='similar')return similarity(s,getEvent($('referenceEvent').value));
+ return s.learning+s.growth+(6-s.disruption);
+}
+function populateReference(){
+ const el=$('referenceEvent'),old=el.value;
+ el.replaceChildren();
+ all().forEach(s=>{const option=element('option',s.name);option.value=s.name;el.append(option)});
+ if(getEvent(old))el.value=old;
+ else if(getEvent(selected))el.value=selected;
+}
+function renderSearch(){
+ const q=$('patternSearch').value.toLowerCase().trim(),cat=$('categoryFilter').value,obj=$('objectiveFilter').value,sort=$('sortFilter').value,imp=$('impactFilter').value;
+ $('referenceWrap').hidden=!(obj==='similar'||sort==='similar');
+ if(!$('referenceWrap').hidden)populateReference();
+ const reference=getEvent($('referenceEvent').value);
+ const items=all().filter(s=>(!cat||s.category===cat)&&(!imp||(imp==='high'?s.impact>=4:s.impact<=2))&&(!q||[s.name,s.description,s.category,s.context,s.source,s.action,s.pattern,...s.keywords].join(' ').toLowerCase().includes(q)));
+ items.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='impact'?b.impact-a.impact:sort==='growth'?b.growth-a.growth:sort==='learning'?b.learning-a.learning:sort==='disruption'?a.disruption-b.disruption:sort==='similar'?similarity(b,reference)-similarity(a,reference):objectiveScore(b,obj)-objectiveScore(a,obj));
+ $('patternResults').replaceChildren();
+ $('searchSummary').textContent=`${items.length} event patterns. Ranking uses event metadata; no person or choice is scored.`;
+ items.forEach(s=>{
+  const row=element('div',undefined,'scenario-row');
+  row.setAttribute('role','option');row.setAttribute('aria-selected',String(selected===s.name));
+  row.append(element('strong',s.name),document.createTextNode(' '),
+   element('span',`${s.builtin?'Example · ':''}${s.category} · impact ${s.impact}/5 · growth ${s.growth}/5 · disruption ${s.disruption}/5`,'small'),
+   element('div',s.keywords.join(' · '),'small'));
+  clickableRow(row,s.name);$('patternResults').append(row);
+ });
+ renderRelated();
+}
+function renderRelated(){
+ const box=$('relatedPatterns'),s=getEvent(selected);
+ box.replaceChildren();
+ if(!s){box.textContent='Select an event to find similar effect profiles.';return}
+ all().filter(x=>x.name!==s.name).map(x=>({x,n:similarity(s,x)})).sort((a,b)=>b.n-a.n).slice(0,4).forEach(({x,n})=>{
+  const row=element('div',undefined,'scenario-row');
+  row.append(element('strong',x.name),document.createTextNode(' · effect-profile similarity '+n+'%'));
+  row.setAttribute('role','button');clickableRow(row,x.name);box.append(row);
+ });
+}
+function eventDataFromEditor(){
+ const d={description:$('eventDescription').value.trim(),category:$('eventCategory').value,keywords:$('eventKeywords').value.split(',').map(x=>x.trim()).filter(Boolean),source:$('eventSource').value.trim(),recordDate:$('eventDate').value,confidence:$('evidenceConfidence').value,context:$('eventContext').value.trim(),action:$('eventAction').value.trim(),impact:+$('impactValue').value,growth:+$('growthValue').value,learning:+$('learningValue').value,disruption:+$('disruptionValue').value};
+ dims.forEach(([id])=>d[id]=+$('effect_'+id).value);return d;
+}
+function activeEvent(){
+ const name=$('eventName').value.trim();
+ if(name)return {...eventDataFromEditor(),name};
+ return getEvent(selected);
+}
+function selectEvent(name){
+ const s=getEvent(name);if(!s)return;
+ selected=name;
+ $('eventDetails').textContent=`${name} · ${s.category}\n${s.description}\nKeywords: ${s.keywords.join(', ')}\nSource: ${s.source||'not specified'} · confidence: ${s.confidence||'unassessed'}`;
+ $('eventEffectResult').textContent='';
+ loadEditor(s);renderSearch();
+}
+const ratings=[['impactValue','impactOut','impact'],['growthValue','growthOut','growth'],['learningValue','learningOut','learning'],['disruptionValue','disruptionOut','disruption']];
+function loadEditor(s){
+ $('eventName').value=s.name;$('eventCategory').value=s.category;$('eventDescription').value=s.description;
+ $('eventKeywords').value=s.keywords.join(', ');$('eventSource').value=s.source||'';$('eventDate').value=s.recordDate||'';
+ $('evidenceConfidence').value=s.confidence;$('eventContext').value=s.context||'';$('eventAction').value=s.action||'';
+ ratings.forEach(([id,out,key])=>{$(id).value=s[key];$(out).value=$(id).value});
+ dims.forEach(([id])=>{
+  const input=$('effect_'+id);
+  // Preserve finite fractional effects accepted by the original validation range.
+  input.step=Number.isInteger(s[id])?'1':'any';
+  input.value=s[id];$('effect_'+id+'Out').value=input.value;
+ });
+}
+function saveCustom(update=false){
+ try{
+  const raw=$('eventName').value,name=raw.trim();
+  if(!validName(raw))fail('Enter a valid, non-reserved event name (up to 200 characters).');
+  if(update&&!own(custom,selected))fail('Select a custom event to save edits; use Create custom event for a new name.');
+  if(eventExists(name,update?selected:''))fail('That event name already exists or is reserved.');
+  const previous=update?custom[selected]:null, edited=eventDataFromEditor(),now=new Date().toISOString();
+  if(previous&&$('eventKeywords').value===previous.keywords.join(', '))edited.keywords=previous.keywords;
+  const record=normalizeEvent({...previous,...edited,...(!update?{created:now}:{}),modified:now});
+  const next=Object.assign(dictionary(),custom);
+  if(update)delete next[selected];
+  next[name]=record;
+  if(Object.keys(next).length>MAX_EVENTS)fail('Library exceeds '+MAX_EVENTS+' custom events.');
+  persist(LIBRARY_KEY,next);custom=next;selectEvent(name);setStatus(update?'Event edits saved.':'Event created.');
+ }catch(error){setStatus(error.message)}
+}
+function clearEditor(){
+ selected='';
+ ['eventName','eventDescription','eventKeywords','eventSource','eventDate','eventContext','eventAction','trajectoryNote'].forEach(id=>$(id).value='');
+ $('eventCategory').value=categories[0];$('evidenceConfidence').value='unassessed';
+ ratings.forEach(([id,out])=>{$(id).value=3;$(out).value=3});
+ dims.forEach(([id])=>{$('effect_'+id).step='1';$('effect_'+id).value=0;$('effect_'+id+'Out').value=0});
+ $('eventDetails').textContent='Select an event pattern.';$('eventEffectResult').textContent='';
+ renderSearch();setStatus('Editor cleared.');
+}
+function deleteCustom(){
+ if(!own(custom,selected))return setStatus('Only custom events can be deleted.');
+ if(!confirm(`Delete custom event “${selected}”?`))return;
+ try{
+  const next=Object.assign(dictionary(),custom);delete next[selected];persist(LIBRARY_KEY,next);custom=next;
+  clearEditor();setStatus('Event deleted.');
+ }catch(error){setStatus(error.message)}
+}
+function previewEditor(){
+ const s=activeEvent();
+ if(!s)return $('eventEffectResult').textContent='Type an event name or select a library event first.';
+ const base=dimensionValues(),v=base.map((n,j)=>clamp(n+(+s[dims[j][0]]||0),j===3?1:0));
+ $('eventEffectResult').textContent=`Preview for “${s.name}”: resulting dimensions ${v.join(' / ')}; illustrative response score ${score(v)}.`;
+}
+function record(useSelected=false){
+ try{
+  const s=useSelected?getEvent(selected):activeEvent();
+  if(!s)fail('Type an event name or select a library event.');
+  if(!validName(s.name)||!validateEffects(s))fail('Invalid event name or effects.');
+  const note=$('trajectoryNote').value.trim();
+  if(!boundedText(note,5000))fail('Trajectory note exceeds 5000 characters.');
+  const base=dimensionValues(),out=base.map((v,j)=>clamp(v+(+s[dims[j][0]]||0),j===3?1:0));
+  const row={event:s.name,score:score(out),dimensions:out,effects:dims.map(([id])=>+s[id]||0),note,at:new Date().toISOString()};
+  const next=[...runs,row].slice(-MAX_RUNS);
+  persist(RUNS_KEY,next);runs=next;
+  $('runResult').textContent=`Recorded “${row.event}”: dimensions ${out.join(' / ')}, illustrative score ${row.score}.`;renderRuns();
+ }catch(error){$('runResult').textContent=error.message}
+}
+function renderRuns(){
+ const c=$('trajectoryChart'),ctx=c.getContext('2d');if(ctx)ctx.clearRect(0,0,c.width,c.height);
+ if(ctx&&runs.length){
+  const a=runs.slice(-40),max=Math.max(100,...a.map(x=>+x.score||0)),l=35,r=c.width-12,t=15,b=c.height-28;
+  ctx.beginPath();a.forEach((p,i)=>{const x=a.length===1?(l+r)/2:l+i*(r-l)/(a.length-1),y=b-(+p.score||0)/max*(b-t);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+  ctx.strokeStyle='#2563eb';ctx.lineWidth=2;ctx.stroke();
+ }else if(ctx){ctx.fillStyle='#64748b';ctx.fillText('No recorded trajectories yet.',15,25)}
+ const box=$('historyRecords');box.replaceChildren();
+ if(!runs.length){box.textContent='No recorded runs.';return}
+ const table=element('table'),head=element('thead'),heading=element('tr'),body=element('tbody');
+ ['Date','Event','Score','Effects'].forEach(t=>heading.append(element('th',t)));head.append(heading);
+ runs.slice(-25).reverse().forEach(r=>{
+  const row=element('tr');[new Date(r.at).toLocaleString(),r.event,r.score,r.effects.join(' / ')].forEach(t=>row.append(element('td',t)));body.append(row);
+ });
+ table.append(head,body);box.append(table);
+}
+function downloadRaw(name,raw){
+ const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');
+ a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function download(name,data){const pretty=JSON.stringify(data,null,2);downloadRaw(name,jsonBytes(pretty)<=MAX_BYTES?pretty:JSON.stringify(data))}
+function exportData(key,name,schema,records){
+ if(own(recoveryRaw,key))return downloadRaw('recovery-'+name,recoveryRaw[key]);
+ if(own(storageIssues,key))return (key===LIBRARY_KEY?setStatus:s=>$('runResult').textContent=s)(storageIssues[key]);
+ download(name,{schema,records});
+}
+async function importLibrary(e){
+ let count;
+ try{
+  const file=e.target.files?.[0];if(!file)return;
+  if(file.size>MAX_BYTES)fail('JSON file exceeds 2 MiB.');
+  const raw=await file.text();
+  const incoming=prepareImport(raw,custom),next=Object.assign(dictionary(),custom,incoming);
+  persist(LIBRARY_KEY,next);custom=next;
+  count=Object.keys(incoming).length;
+ }catch(error){setStatus('Import rejected: '+error.message+' No records changed.');return}
+ finally{e.target.value=''}
+ renderSearch();setStatus(`Imported ${count} event patterns.`);
+}
+function clearHistory(){
+ try{
+  if(own(storageIssues,RUNS_KEY)){
+   if(!own(recoveryRaw,RUNS_KEY))fail(storageIssues[RUNS_KEY]);
+   if(!confirm('Stored history is invalid. Export a recovery copy first. Permanently clear stored history?'))return;
+   localStorage.setItem(RUNS_KEY,'[]');delete storageIssues[RUNS_KEY];delete recoveryRaw[RUNS_KEY];
+  }else{
+   if(!confirm('Clear recorded trajectory history?'))return;
+   persist(RUNS_KEY,[]);
+  }
+  runs=[];renderRuns();$('runResult').textContent='Trajectory history cleared.';
+ }catch(error){$('runResult').textContent=error.message}
+}
 function scrollToTarget(target){if(target==='top'){window.scrollTo({top:0,behavior:'smooth'});return}$(target)?.scrollIntoView({behavior:'smooth',block:'start'})}
+function speak(text){
+ if(!('speechSynthesis' in window))return $('speechStatus').textContent='Speech synthesis unavailable.';
+ if(!text?.trim())return $('speechStatus').textContent='Enter or select text first.';
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);
+ u.onstart=()=>{$('speechStatus').textContent='Narration playing.'};
+ u.onend=()=>{$('speechStatus').textContent='Narration finished.'};
+ u.onerror=()=>{$('speechStatus').textContent='Narration unavailable or interrupted.'};
+ speechSynthesis.speak(u);
+}
 init();
-$('themeButton').onclick=()=>document.body.classList.toggle('dark');['patternSearch','categoryFilter','objectiveFilter','sortFilter','impactFilter'].forEach(id=>$(id).addEventListener(id==='patternSearch'?'input':'change',renderSearch));$('createEventButton').onclick=saveCustom;$('saveEventButton').onclick=saveCustom;$('deleteEventButton').onclick=()=>{if(!custom[selected])return setStatus('Only custom events can be deleted.');if(!confirm(`Delete custom event “${selected}”?`))return;delete custom[selected];selected='';localStorage.setItem('eventPatternLibrary',JSON.stringify(custom));clearEditor();renderSearch()};$('clearEditorButton').onclick=clearEditor;$('applyEventButton').onclick=previewEditor;$('recordRunButton').onclick=()=>record(false);$('recordSelectedButton').onclick=()=>record(true);$('clearHistoryButton').onclick=()=>{runs=[];localStorage.setItem('eventPatternRuns','[]');renderRuns();$('runResult').textContent='Trajectory history cleared.'};$('exportLibraryButton').onclick=()=>download('event-pattern-library.json',{schema:'event-pattern-library-v1',records:custom});$('importLibraryButton').onclick=()=>$('importLibraryFile').click();$('importLibraryFile').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text()),records=d.records||d.scenarios||d;if(!records||Array.isArray(records)||typeof records!== 'object')throw Error();let count=0;for(const [n,s] of Object.entries(records)){if(!n.trim()||!s||typeof s!== 'object'||builtins[n])continue;custom[n]={...s,keywords:Array.isArray(s.keywords)?s.keywords:String(s.keywords||'').split(',').map(x=>x.trim()).filter(Boolean)};count++}localStorage.setItem('eventPatternLibrary',JSON.stringify(custom));renderSearch();setStatus(`Imported ${count} event patterns.`)}catch{alert('Could not import a valid event library JSON file.')}e.target.value=''};$('exportHistoryButton').onclick=()=>download('event-pattern-trajectories.json',{schema:'event-pattern-trajectories-v1',records:runs});document.querySelectorAll('.mobile-nav [data-target]').forEach(button=>button.addEventListener('click',()=>scrollToTarget(button.dataset.target)));document.querySelectorAll('[aria-label="Mobile navigation"] button').forEach(button=>button.setAttribute('aria-controls',button.dataset.target));$('narrateEventButton').onclick=()=>speak((activeEvent()||{}).description||'');$('speakInputButton').onclick=()=>speak($('userText').value);$('stopSpeechButton').onclick=()=>{if('speechSynthesis' in window)speechSynthesis.cancel();$('speechStatus').textContent='Narration stopped.'};
-function speak(text){if(!('speechSynthesis' in window))return $('speechStatus').textContent='Speech synthesis unavailable.';if(!text?.trim())return $('speechStatus').textContent='Enter or select text first.';speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.onstart=()=>{$('speechStatus').textContent='Narration playing.'};u.onend=()=>{$('speechStatus').textContent='Narration finished.'};speechSynthesis.speak(u)}
+$('themeButton').onclick=()=>document.body.classList.toggle('dark');
+['patternSearch','categoryFilter','objectiveFilter','sortFilter','impactFilter','referenceEvent'].forEach(id=>$(id).addEventListener(id==='patternSearch'?'input':'change',renderSearch));
+$('createEventButton').onclick=()=>saveCustom(false);
+$('saveEventButton').onclick=()=>saveCustom(true);
+$('deleteEventButton').onclick=deleteCustom;$('clearEditorButton').onclick=clearEditor;
+$('applyEventButton').onclick=previewEditor;$('recordRunButton').onclick=()=>record(false);
+$('recordSelectedButton').onclick=()=>record(true);$('clearHistoryButton').onclick=clearHistory;
+$('exportLibraryButton').onclick=()=>exportData(LIBRARY_KEY,'event-pattern-library.json','event-pattern-library-v1',custom);
+$('importLibraryButton').onclick=()=>$('importLibraryFile').click();
+$('importLibraryFile').onchange=importLibrary;
+$('exportHistoryButton').onclick=()=>exportData(RUNS_KEY,'event-pattern-trajectories.json','event-pattern-trajectories-v1',runs);
+document.querySelectorAll('.mobile-nav [data-target]').forEach(button=>{
+ button.addEventListener('click',()=>scrollToTarget(button.dataset.target));
+ if(button.dataset.target!=='top')button.setAttribute('aria-controls',button.dataset.target);
+});
+$('narrateEventButton').onclick=()=>speak((activeEvent()||{}).description||'');
+$('speakInputButton').onclick=()=>speak($('userText').value);
+$('stopSpeechButton').onclick=()=>{if('speechSynthesis' in window)speechSynthesis.cancel();$('speechStatus').textContent='Narration stopped.'};
 renderSearch();refresh();renderRuns();
+if(own(storageIssues,LIBRARY_KEY))setStatus(storageIssues[LIBRARY_KEY]);
+if(own(storageIssues,RUNS_KEY))$('runResult').textContent=storageIssues[RUNS_KEY];
 </script>
 </body>
 </html>
